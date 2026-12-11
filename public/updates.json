@@ -1,0 +1,15 @@
+{
+  "latest": {
+    "version": "0.64.2",
+    "date": "December 11, 2026",
+    "title": "Channel permissions and message deletion",
+    "notes": [
+      "Delete your own messages, and let staff with Manage Messages delete anyone's message in that channel.",
+      "Every text and voice channel now has its own role permission overrides.",
+      "Inherit, Allow and Deny stay separate from server role settings.",
+      "Permissions cover messages, reactions, pins, voice notes, voice rooms and events.",
+      "A centered update dialog replaces the old bottom banner, with release notes and an install link."
+    ],
+    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
+  }
+}

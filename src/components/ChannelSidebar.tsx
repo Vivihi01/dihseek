@@ -188,6 +188,10 @@ export function ChannelSidebar({
                       profile.username,
                       'view',
                     )
+                    const canEdit =
+                      canManage ||
+                      channelPermission(server, channel, profile.username, 'manageChannel') ||
+                      channelPermission(server, channel, profile.username, 'managePermissions')
                     return (
                       <div
                         key={channel.id}
@@ -230,7 +234,7 @@ export function ChannelSidebar({
                             )
                           )}
                         </button>
-                        {canManage && onOpenChannelSettings && (
+                        {canEdit && onOpenChannelSettings && (
                           <button
                             type="button"
                             className="channel-settings-btn"

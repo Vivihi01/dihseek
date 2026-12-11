@@ -535,6 +535,59 @@ export function setChannelPermission(
   return updateServerChannel(server, channelId, { permissionOverrides: overrides })
 }
 
+/*
+ * Channel permissions fall back to the role's server-wide settings first and
+ * then to a sensible default. Basic chat and voice actions stay open unless a
+ * role has an explicit deny; moderation and management actions stay closed
+ * unless the role earns them. Channel overrides never rewrite role settings.
+ */
+const CHANNEL_PERMISSION_DEFAULTS: Record<ChannelPermission, boolean> = {
+  view: true,
+  manageChannel: false,
+  managePermissions: false,
+  manageWebhooks: false,
+  send: true,
+  sendInThreads: true,
+  createPublicThreads: true,
+  createPrivateThreads: true,
+  embedLinks: true,
+  attach: true,
+  addReactions: true,
+  externalEmoji: true,
+  mentionEveryone: false,
+  manageMessages: false,
+  pinMessages: true,
+  readHistory: true,
+  sendTts: true,
+  sendVoiceMessages: true,
+  bypassSlowmode: false,
+  connect: true,
+  speak: true,
+  video: true,
+  useActivities: true,
+  useSoundboard: true,
+  useExternalSounds: true,
+  prioritySpeaker: false,
+  muteMembers: false,
+  deafenMembers: false,
+  moveMembers: false,
+  voiceStatus: false,
+  createEvents: true,
+  manageEvents: false,
+}
+
+const CHANNEL_PERMISSION_SERVER_FALLBACK: Partial<
+  Record<ChannelPermission, ServerPermissionKey>
+> = {
+  manageChannel: 'manageChannels',
+  managePermissions: 'manageRoles',
+  manageWebhooks: 'webhook',
+  mentionEveryone: 'mentionEveryone',
+  manageMessages: 'delete',
+  bypassSlowmode: 'bypassSlowmode',
+  moveMembers: 'voiceMove',
+}
+
 export function channelPermission(
   server: Server,
   channel: Channel,
@@ -550,7 +603,9 @@ export function channelPermission(
   )
   if (applicable.some((override) => override.permissions[permission] === 'deny')) return false
   if (applicable.some((override) => override.permissions[permission] === 'allow')) return true
-  return true
+  const serverPermission = CHANNEL_PERMISSION_SERVER_FALLBACK[permission]
+  if (serverPermission && canPerformServerAction(server, username, serverPermission)) return true
+  return CHANNEL_PERMISSION_DEFAULTS[permission]
 }
 
 export function removeServerChannel(server: Server, channelId: string): Server {

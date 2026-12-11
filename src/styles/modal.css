@@ -21,15 +21,247 @@
 .settings-modal,
 .rewards-modal,
 .server-hub,
-.channel-settings-modal {
+.channel-settings-modal,
+.update-dialog {
   animation: uiDialogIn var(--motion-slow) var(--ease-out-soft) both;
 }
 
 .modal-overlay.is-closing .settings-modal,
 .modal-overlay.is-closing .rewards-modal,
 .modal-overlay.is-closing .server-hub,
-.modal-overlay.is-closing .channel-settings-modal {
+.modal-overlay.is-closing .channel-settings-modal,
+.modal-overlay.is-closing .update-dialog {
   animation: uiDialogOut 150ms var(--ease-in-soft) both;
+}
+
+/* ============================================================ update dialog */
+
+.update-overlay {
+  z-index: 95;
+}
+
+.update-dialog {
+  position: relative;
+  width: min(560px, 94vw);
+  max-height: min(88vh, 620px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 22px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(184, 184, 184, 0.16);
+  background: #141414;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.72);
+  outline: none;
+}
+
+.update-dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: #8f8f8f;
+}
+
+.update-dialog-close:hover {
+  color: #ffffff;
+  background: rgba(184, 184, 184, 0.1);
+}
+
+.update-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-right: 30px;
+}
+
+.update-dialog-logo {
+  flex: 0 0 auto;
+  border-radius: 11px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.update-dialog-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.update-dialog-heading h2 {
+  margin: 0;
+  color: #f3f3f3;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.update-dialog-version {
+  color: #8e8e8e;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.update-dialog-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.update-dialog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(184, 184, 184, 0.12);
+  background: rgba(184, 184, 184, 0.045);
+  color: #9d9d9d;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.update-dialog-chip.is-new {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.08);
+  border-color: rgba(var(--accent-rgb), 0.2);
+}
+
+.update-dialog-chip.is-community {
+  color: #b9c6d4;
+  background: rgba(120, 160, 200, 0.08);
+  border-color: rgba(140, 175, 210, 0.16);
+}
+
+a.update-dialog-chip.is-community:hover {
+  color: #e4eef7;
+  background: rgba(140, 175, 210, 0.14);
+  border-color: rgba(140, 175, 210, 0.26);
+}
+
+.update-dialog-chip.is-muted {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.update-dialog-notes {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 14px 15px 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(184, 184, 184, 0.1);
+  background: rgba(184, 184, 184, 0.03);
+  overflow-y: auto;
+}
+
+.update-dialog-notes h3 {
+  margin: 0;
+  color: #ececec;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.update-dialog-meta {
+  margin: 4px 0 12px;
+  color: #7f7f7f;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.update-dialog-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #ababab;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.update-dialog-empty {
+  margin: 0;
+  color: #8d8d8d;
+  font-size: 10.5px;
+}
+
+.update-dialog-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.update-dialog-primary,
+.update-dialog-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    filter 150ms ease,
+    transform 150ms ease;
+}
+
+.update-dialog-primary {
+  border: 0;
+  background: var(--accent);
+  color: #0b0b0b;
+  box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.16);
+}
+
+.update-dialog-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.update-dialog-primary:active {
+  transform: translateY(0);
+}
+
+.update-dialog-secondary {
+  border: 1px solid rgba(184, 184, 184, 0.14);
+  background: rgba(184, 184, 184, 0.055);
+  color: #d0d0d0;
+}
+
+.update-dialog-secondary:hover {
+  border-color: rgba(184, 184, 184, 0.22);
+  background: rgba(184, 184, 184, 0.1);
+}
+
+.update-dialog-primary:focus-visible,
+.update-dialog-secondary:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .update-dialog {
+    padding: 18px 16px 16px;
+  }
+
+  .update-dialog-heading h2 {
+    font-size: 17px;
+  }
 }
 
 /* ============================================================ settings */
@@ -5233,6 +5465,39 @@ kbd {
 
 .dm-message.is-mine .dm-bubble-wrap {
   align-items: flex-end;
+}
+
+.dm-bubble-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dm-message.is-mine .dm-bubble-row {
+  flex-direction: row-reverse;
+}
+
+.dm-delete {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: #8a8a8a;
+  opacity: 0;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.dm-message:hover .dm-delete,
+.dm-delete:focus-visible {
+  opacity: 1;
+}
+
+.dm-delete:hover {
+  background: rgba(var(--brand-red-rgb), 0.18);
+  color: var(--brand-red-light);
 }
 
 .dm-message-author {

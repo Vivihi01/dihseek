@@ -47,6 +47,7 @@ import { ServerHubModal, type ServerHubTab } from './components/ServerHubModal'
 import { ServerSettingsModal } from './components/ServerSettingsModal'
 import { RewardsModal, type RewardsTab } from './components/RewardsModal'
 import { LoginScreen } from './components/LoginScreen'
+import { UpdateDialog } from './components/UpdateDialog'
 import { FriendsView, TeammatesView } from './components/Views'
 import { Wallpaper } from './components/Wallpaper'
 import { Snowfall } from './components/Snowfall'
@@ -67,6 +68,12 @@ import {
 import { resolveFrameId } from './frameAssets'
 import { usePersistentState } from './storage'
 import { hashPassword } from './security'
+import {
+  UPDATE_DISMISSED_KEY,
+  compareVersions,
+  fetchUpdateRelease,
+  type UpdateRelease,
+} from './updates'
 import {
   BUILTIN_SERVER_ID,
   DEFAULT_SERVERS,
@@ -270,6 +277,15 @@ function memberIdFor(username: string): string {
   return username === 'founder' ? CURRENT_USER_ID : `account:${username}`
 }
 
+/* Messages written by older builds can use any of these author ids. */
+function isOwnMessage(message: ChatMessage, profile: Profile): boolean {
+  return (
+    message.authorId === memberIdFor(profile.username) ||
+    message.authorId === `account:${profile.username}` ||
+    (Boolean(profile.userId) && message.authorId === profile.userId)
+  )
+}
+
 const DEFAULT_CHANNEL =
   ALL_CHANNELS.find((channel) => channel.id === 'general-chat') ?? ALL_CHANNELS[0]
 
@@ -336,6 +352,12 @@ export default function App() {
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [rewardsTab, setRewardsTab] = useState<RewardsTab>('Advent Calendar')
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([])
+  const [updateRelease, setUpdateRelease] = useState<UpdateRelease | null>(null)
+  const [updateSnoozed, setUpdateSnoozed] = useState(false)
+  const [dismissedUpdates, setDismissedUpdates] = usePersistentState<string[]>(
+    UPDATE_DISMISSED_KEY,
+    [],
+  )
   const [muteState, setMuteState] = useState({ muted: false, deafened: false })
   const [voiceRoom, setVoiceRoom] = useState<VoiceRoom | null>(null)
   const [voiceConnecting, setVoiceConnecting] = useState(false)
@@ -378,6 +400,23 @@ export default function App() {
       } catch {
         /* storage unavailable */
       }
+    }
+  }, [])
+
+  /*
+   * Check the local update manifest once per launch. The banner stays out of
+   * the way until a release is readable, so a failed or missing manifest never
+   * interrupts normal use.
+   */
+  useEffect(() => {
+    let cancelled = false
+    void fetchUpdateRelease().then((release) => {
+      if (cancelled || !release) return
+      if (compareVersions(release.version, APP_VERSION) < 0) return
+      setUpdateRelease(release)
+    })
+    return () => {
+      cancelled = true
     }
   }, [])
 
@@ -776,6 +815,32 @@ export default function App() {
     view: channelPermission(activeServer, currentChannel, profile.username, 'view'),
     send: channelPermission(activeServer, currentChannel, profile.username, 'send'),
     attach: channelPermission(activeServer, currentChannel, profile.username, 'attach'),
+    addReactions: channelPermission(activeServer, currentChannel, profile.username, 'addReactions'),
+    manageMessages: channelPermission(
+      activeServer,
+      currentChannel,
+      profile.username,
+      'manageMessages',
+    ),
+    pinMessages: channelPermission(activeServer, currentChannel, profile.username, 'pinMessages'),
+    sendVoiceMessages: channelPermission(
+      activeServer,
+      currentChannel,
+      profile.username,
+      'sendVoiceMessages',
+    ),
+    manageChannel: channelPermission(
+      activeServer,
+      currentChannel,
+      profile.username,
+      'manageChannel',
+    ),
+    managePermissions: channelPermission(
+      activeServer,
+      currentChannel,
+      profile.username,
+      'managePermissions',
+    ),
     connect: channelPermission(activeServer, currentChannel, profile.username, 'connect'),
     speak: channelPermission(activeServer, currentChannel, profile.username, 'speak'),
   }
@@ -1378,6 +1443,21 @@ export default function App() {
     }))
   }
 
+  const deleteDirectMessage = (messageId: string) => {
+    if (!dmThreadId) return
+    const message = dmMessages.find((entry) => entry.id === messageId)
+    if (!message) return
+    if (!isOwnMessage(message, profile)) {
+      notify('You can only delete your own messages.')
+      return
+    }
+    setMessagesByChannel((prev) => ({
+      ...prev,
+      [dmThreadId]: (prev[dmThreadId] ?? []).filter((entry) => entry.id !== messageId),
+    }))
+    notify('Message deleted')
+  }
+
   /* Every signed-in local account is a real member of the home server. */
   useEffect(() => {
     if (!signedIn) return
@@ -1854,6 +1934,27 @@ export default function App() {
     })
   }
 
+  const deleteServerMessage = (messageId: string) => {
+    const message = (messagesByChannel[currentChannel.id] ?? []).find(
+      (entry) => entry.id === messageId,
+    )
+    if (!message) return
+    const canDelete =
+      isOwnMessage(message, profile) ||
+      channelPermission(activeServer, currentChannel, profile.username, 'manageMessages')
+    if (!canDelete) {
+      notify('You do not have permission to delete this message.')
+      return
+    }
+    setMessagesByChannel((prev) => ({
+      ...prev,
+      [currentChannel.id]: (prev[currentChannel.id] ?? []).filter(
+        (entry) => entry.id !== messageId,
+      ),
+    }))
+    notify('Message deleted')
+  }
+
   const requestFriend = (username: string) => {
     const result = sendFriendRequest(social, profile.username, username)
     if (result.error) {
@@ -2042,6 +2143,29 @@ export default function App() {
     return () => window.clearInterval(timer)
   }, [signedIn, setActivity])
 
+  const dismissUpdateDialog = () => {
+    if (!updateRelease) return
+    if (updateRelease.preview) {
+      setUpdateRelease(null)
+      return
+    }
+    setDismissedUpdates((prev) =>
+      prev.includes(updateRelease.version) ? prev : [...prev, updateRelease.version],
+    )
+  }
+
+  const updateDialog =
+    updateRelease &&
+    !updateSnoozed &&
+    !dismissedUpdates.includes(updateRelease.version) ? (
+      <UpdateDialog
+        release={updateRelease}
+        newer={compareVersions(updateRelease.version, APP_VERSION) > 0}
+        onSnooze={() => setUpdateSnoozed(true)}
+        onDismiss={dismissUpdateDialog}
+      />
+    ) : null
+
   if (!signedIn) {
     return (
       <LoginScreen
@@ -2154,6 +2278,11 @@ export default function App() {
                   onSend={sendMessage}
                   onToggleReaction={toggleReaction}
                   onTogglePin={togglePin}
+                  onDeleteMessage={deleteServerMessage}
+                  canDeleteAny={currentPermissions.manageMessages}
+                  canReact={currentPermissions.addReactions}
+                  canPin={currentPermissions.pinMessages}
+                  canSendVoiceMessages={currentPermissions.sendVoiceMessages}
                   onNotify={notify}
                   onToggleMembers={() => setMembersOpen((prev) => !prev)}
                   membersOpen={membersOpen}
@@ -2268,6 +2397,7 @@ export default function App() {
           target={dmMember}
           messages={dmMessages}
           onSend={sendDirectMessage}
+          onDeleteMessage={deleteDirectMessage}
           onClose={() => setDmTarget(null)}
           onNotify={notify}
         />
@@ -2325,7 +2455,18 @@ export default function App() {
             <ChannelSettingsModal
               server={activeServer}
               channel={channel}
-              canManage={canManageServer(activeServer, profile.username)}
+              canManageOverview={channelPermission(
+                activeServer,
+                channel,
+                profile.username,
+                'manageChannel',
+              )}
+              canManagePermissions={channelPermission(
+                activeServer,
+                channel,
+                profile.username,
+                'managePermissions',
+              )}
               onUpdate={updateServer}
               onClose={() => setChannelSettingsId(null)}
               onNotify={notify}
@@ -2409,6 +2550,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {updateDialog}
 
       <div className="toast-stack" aria-live="polite">
         {toasts.map((toast) => (

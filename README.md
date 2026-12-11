@@ -51,6 +51,26 @@ npm run dist:win   # produce the installer and portable exe in release/
 
 The Windows builds are published on the [Releases](https://github.com/Vivihi01/dihseek/releases) page. They are unsigned, so Windows SmartScreen may ask you to confirm before running them. The desktop app stores its data separately from the browser version.
 
+## Update notices
+
+On launch after sign-in, the app reads `updates.json` next to the app entry point. If the manifest lists a newer version, a centered dialog shows the version, the release notes, an install link and a Discord chip. If it lists the installed version, the dialog is a one-time "What's new in DihSeek" note. The close button and the primary action mark that version as seen; "Remind me later", Escape or clicking outside hides it until the next launch. A missing or unreachable manifest is ignored, so the app always starts normally.
+
+The bundled manifest describes the build it ships with. To announce future releases to already-installed builds, host the same JSON somewhere public and set `VITE_UPDATE_MANIFEST_URL` when building, or store it in `localStorage` under `dihseek.updates.manifestUrl.v1`. The manifest shape is:
+
+```json
+{
+  "latest": {
+    "version": "0.65.0",
+    "date": "Month DD, YYYY",
+    "title": "Short release title",
+    "notes": ["One change per line"],
+    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
+  }
+}
+```
+
+Dismissed versions are remembered locally in `dihseek.updates.dismissed.v1`. In development, open `?updatePreview=1` to preview the "new version available" dialog. Set `DISCORD_INVITE_URL` in `src/updates.ts` to make the dialog's Discord chip a live link. The manifest request is the only optional network call and never includes account data.
+
 ## How your data works
 
 - Everything is stored in the browser (`localStorage` and IndexedDB).
@@ -67,6 +87,7 @@ src/
   data.ts       defaults, presets, and local account limits
   storage.ts    persisted state helpers
   mediaStore.ts IndexedDB media storage
+  updates.ts    update manifest fetch and version comparison
   types.ts      shared TypeScript types
 ```
 
@@ -76,4 +97,4 @@ DihSeek is an independent hobby project. It is not affiliated with, endorsed by,
 
 ## License
 
-No license is included in this repository. The source is publicly viewable, but all rights are reserved.
+No license is included in this repository. The source is private, and all rights are reserved.

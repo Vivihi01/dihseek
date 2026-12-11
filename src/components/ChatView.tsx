@@ -396,6 +396,10 @@ function MessageRow({
   onOpenMember,
   onToggleReaction,
   onTogglePin,
+  onDeleteMessage,
+  canDeleteAny,
+  canReact,
+  canPin,
   showTimestamps,
   inlineImages,
 }: {
@@ -408,10 +412,15 @@ function MessageRow({
   onOpenMember: (id: string) => void
   onToggleReaction: (messageId: string, emoji: string) => void
   onTogglePin: (messageId: string) => void
+  onDeleteMessage: (messageId: string) => void
+  canDeleteAny: boolean
+  canReact: boolean
+  canPin: boolean
   showTimestamps: boolean
   inlineImages: boolean
 }) {
   const serverRoleIds = new Set(serverRoles.map((role) => role.id))
+  const canDelete = author.username === selfUsername || canDeleteAny
   const authorIsManager =
     author.username === serverOwner ||
     (author.serverRoles ?? []).some(
@@ -512,44 +521,63 @@ function MessageRow({
                 type="button"
                 key={reaction.emoji}
                 className={`reaction ${reaction.mine ? 'is-mine' : ''}`}
+                title={canReact ? 'React with this emoji' : 'You cannot add reactions here'}
+                disabled={!canReact}
                 onClick={() => onToggleReaction(message.id, reaction.emoji)}
               >
                 <span>{reaction.emoji}</span>
                 <span className="reaction-count">{reaction.count}</span>
               </button>
             ))}
-            <button
-              type="button"
-              className="reaction reaction-add"
-              title="Add reaction"
-              aria-label="Add reaction"
-              onClick={() => onToggleReaction(message.id, '🔥')}
-            >
-              <Icon name="smile" size={14} />
-            </button>
+            {canReact && (
+              <button
+                type="button"
+                className="reaction reaction-add"
+                title="Add reaction"
+                aria-label="Add reaction"
+                onClick={() => onToggleReaction(message.id, '🔥')}
+              >
+                <Icon name="smile" size={14} />
+              </button>
+            )}
           </div>
         )}
       </div>
 
       <div className="message-tools">
-        <button
-          type="button"
-          className="message-tool"
-          title={message.pinned ? 'Unpin message' : 'Pin message'}
-          aria-label={message.pinned ? 'Unpin message' : 'Pin message'}
-          onClick={() => onTogglePin(message.id)}
-        >
-          <Icon name="pin" size={14} />
-        </button>
-        <button
-          type="button"
-          className="message-tool"
-          title="React with 🔥"
-          aria-label="React with fire"
-          onClick={() => onToggleReaction(message.id, '🔥')}
-        >
-          <Icon name="smile" size={14} />
-        </button>
+        {canPin && (
+          <button
+            type="button"
+            className="message-tool"
+            title={message.pinned ? 'Unpin message' : 'Pin message'}
+            aria-label={message.pinned ? 'Unpin message' : 'Pin message'}
+            onClick={() => onTogglePin(message.id)}
+          >
+            <Icon name="pin" size={14} />
+          </button>
+        )}
+        {canReact && (
+          <button
+            type="button"
+            className="message-tool"
+            title="React with 🔥"
+            aria-label="React with fire"
+            onClick={() => onToggleReaction(message.id, '🔥')}
+          >
+            <Icon name="smile" size={14} />
+          </button>
+        )}
+        {canDelete && (
+          <button
+            type="button"
+            className="message-tool is-danger"
+            title="Delete message"
+            aria-label="Delete message"
+            onClick={() => onDeleteMessage(message.id)}
+          >
+            <Icon name="trash" size={14} />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -712,6 +740,11 @@ export function ChatView({
   onSend,
   onToggleReaction,
   onTogglePin,
+  onDeleteMessage,
+  canDeleteAny = false,
+  canReact = true,
+  canPin = true,
+  canSendVoiceMessages = true,
   onNotify,
   onToggleMembers,
   membersOpen,
@@ -746,6 +779,11 @@ export function ChatView({
   onSend: (text: string) => void
   onToggleReaction: (messageId: string, emoji: string) => void
   onTogglePin: (messageId: string) => void
+  onDeleteMessage: (messageId: string) => void
+  canDeleteAny?: boolean
+  canReact?: boolean
+  canPin?: boolean
+  canSendVoiceMessages?: boolean
   onNotify: (text: string) => void
   onToggleMembers: () => void
   membersOpen: boolean
@@ -959,6 +997,10 @@ export function ChatView({
           onOpenMember={onOpenMember}
           onToggleReaction={onToggleReaction}
           onTogglePin={onTogglePin}
+          onDeleteMessage={onDeleteMessage}
+          canDeleteAny={canDeleteAny}
+          canReact={canReact}
+          canPin={canPin}
           showTimestamps={chat.showTimestamps}
           inlineImages={chat.inlineImages}
         />
@@ -970,6 +1012,10 @@ export function ChatView({
     onOpenMember,
     onToggleReaction,
     onTogglePin,
+    onDeleteMessage,
+    canDeleteAny,
+    canReact,
+    canPin,
     chat.showTimestamps,
     chat.inlineImages,
     selfMember.username,
@@ -1392,7 +1438,7 @@ export function ChatView({
       }
       return
     }
-    if (!canSend || !canAttach) {
+    if (!canSend || !canSendVoiceMessages) {
       onNotify('You do not have permission to send voice messages here.')
       return
     }
@@ -1411,11 +1457,13 @@ export function ChatView({
               ? 'Unmute voice chat'
               : 'Mute voice chat'
             : 'Join voice chat'
-    : micRequesting
-      ? 'Waiting for microphone permission…'
-      : recording
-        ? 'Stop recording'
-        : 'Record a voice message'
+    : !canSend || !canSendVoiceMessages
+      ? 'You do not have permission to send voice messages here'
+      : micRequesting
+        ? 'Waiting for microphone permission…'
+        : recording
+          ? 'Stop recording'
+          : 'Record a voice message'
 
   return (
     <section
@@ -1492,7 +1540,9 @@ export function ChatView({
           </div>
           {pinnedMessages.length === 0 ? (
             <p className="pinned-empty">
-              No pinned messages yet. Hover a message and press the pin icon to keep it here.
+              {canPin
+                ? 'No pinned messages yet. Hover a message and press the pin icon to keep it here.'
+                : 'No pinned messages here yet.'}
             </p>
           ) : (
             <div className="pinned-list">
@@ -1502,15 +1552,17 @@ export function ChatView({
                   <div className="pinned-item" key={message.id}>
                     <span className="pinned-author">{author?.name ?? 'Unknown user'}</span>
                     <span className="pinned-preview">{messagePreview(message)}</span>
-                    <button
-                      type="button"
-                      className="pinned-unpin"
-                      onClick={() => onTogglePin(message.id)}
-                      title="Unpin message"
-                      aria-label="Unpin message"
-                    >
-                      <Icon name="close" size={12} />
-                    </button>
+                    {canPin && (
+                      <button
+                        type="button"
+                        className="pinned-unpin"
+                        onClick={() => onTogglePin(message.id)}
+                        title="Unpin message"
+                        aria-label="Unpin message"
+                      >
+                        <Icon name="close" size={12} />
+                      </button>
+                    )}
                   </div>
                 )
               })}
@@ -1998,7 +2050,9 @@ export function ChatView({
               aria-pressed={isVoiceChannel && voiceConnected ? voiceMuted : undefined}
               aria-busy={voiceConnecting || micRequesting}
               disabled={
-                isVoiceChannel ? voiceConnecting || !canConnectVoice : micRequesting
+                isVoiceChannel
+                  ? voiceConnecting || !canConnectVoice
+                  : micRequesting || !canSend || !canSendVoiceMessages
               }
               onClick={handleMicButton}
             >

@@ -9,24 +9,168 @@ import type {
   Server,
   ServerRole,
 } from '../types'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 
-const PERMISSION_ROWS: {
+type PermissionRow = {
   id: ChannelPermission
   label: string
   hint: string
-  voiceOnly?: boolean
-}[] = [
-  { id: 'view', label: 'View channel', hint: 'See this channel in the sidebar and open it.' },
-  { id: 'send', label: 'Send messages', hint: 'Post text messages in this channel.' },
-  { id: 'attach', label: 'Attach files', hint: 'Upload images, files and voice notes.' },
+}
+
+type PermissionGroup = {
+  id: string
+  title: string
+  hint: string
+  icon: IconName
+  kinds: ChannelKind[]
+  rows: PermissionRow[]
+}
+
+const CHANNEL_ROWS: PermissionRow[] = [
+  { id: 'view', label: 'Show channel', hint: 'See this channel in the sidebar and open it.' },
   {
-    id: 'connect',
-    label: 'Join voice',
-    hint: 'Enter this room and open the microphone.',
-    voiceOnly: true,
+    id: 'manageChannel',
+    label: 'Manage channel',
+    hint: 'Rename, move and change this channel.',
   },
-  { id: 'speak', label: 'Speak', hint: 'Talk while connected to this voice room.', voiceOnly: true },
+  {
+    id: 'managePermissions',
+    label: 'Manage permissions',
+    hint: 'Edit role overrides for this channel.',
+  },
+  {
+    id: 'manageWebhooks',
+    label: 'Manage webhooks',
+    hint: 'Create and manage webhooks here.',
+  },
+]
+
+const TEXT_ROWS: PermissionRow[] = [
+  { id: 'send', label: 'Send messages', hint: 'Post text, emoji, GIFs and links.' },
+  { id: 'sendInThreads', label: 'Send in threads', hint: 'Reply inside threads here.' },
+  {
+    id: 'createPublicThreads',
+    label: 'Create public threads',
+    hint: 'Start threads anyone can read.',
+  },
+  {
+    id: 'createPrivateThreads',
+    label: 'Create private threads',
+    hint: 'Start threads only invited members can read.',
+  },
+  { id: 'embedLinks', label: 'Embedded links', hint: 'Show link previews and embedded media.' },
+  { id: 'attach', label: 'Attach files', hint: 'Upload images and files.' },
+  { id: 'addReactions', label: 'Add reactions', hint: 'React to messages with emoji.' },
+  {
+    id: 'externalEmoji',
+    label: 'Use external emojis/stickers',
+    hint: 'Use emoji and stickers from other servers.',
+  },
+  {
+    id: 'manageMessages',
+    label: 'Manage messages',
+    hint: "Delete other people's messages here.",
+  },
+  { id: 'readHistory', label: 'Read message history', hint: 'Read messages sent before joining.' },
+  { id: 'sendTts', label: 'Send text-to-speech messages', hint: 'Send messages read aloud.' },
+  { id: 'sendVoiceMessages', label: 'Send voice messages', hint: 'Record and send voice notes.' },
+  {
+    id: 'mentionEveryone',
+    label: 'Mention @everyone, @here, and all roles',
+    hint: 'Ping everyone or whole roles in this channel.',
+  },
+  { id: 'pinMessages', label: 'Pin messages', hint: 'Pin and unpin messages here.' },
+  {
+    id: 'bypassSlowmode',
+    label: 'Bypass slow mode',
+    hint: 'Send without waiting for this channel slow mode.',
+  },
+]
+
+const VOICE_ROWS: PermissionRow[] = [
+  { id: 'connect', label: 'Connect', hint: 'Join the room and hear other members.' },
+  { id: 'speak', label: 'Speak', hint: 'Talk while connected to this room.' },
+  { id: 'video', label: 'Video', hint: 'Turn on your camera in this room.' },
+  { id: 'useActivities', label: 'Use activities', hint: 'Start and join activities here.' },
+  {
+    id: 'useSoundboard',
+    label: 'Use soundboard',
+    hint: 'Play soundboard clips in this room.',
+  },
+  {
+    id: 'useExternalSounds',
+    label: 'Use external sounds',
+    hint: 'Play sounds from other servers here.',
+  },
+  {
+    id: 'prioritySpeaker',
+    label: 'Priority speaker',
+    hint: 'Lower other voices while you speak.',
+  },
+  { id: 'muteMembers', label: 'Mute members', hint: 'Mute other members in this room.' },
+  {
+    id: 'deafenMembers',
+    label: 'Deafen members',
+    hint: 'Deafen other members in this room.',
+  },
+  {
+    id: 'moveMembers',
+    label: 'Move members',
+    hint: 'Move members between voice rooms.',
+  },
+  {
+    id: 'voiceStatus',
+    label: 'Set voice channel status',
+    hint: 'Change the status shown on this room.',
+  },
+]
+
+const ADVANCED_ROWS: PermissionRow[] = [
+  { id: 'createEvents', label: 'Create events', hint: 'Create events for this channel.' },
+  { id: 'manageEvents', label: 'Manage events', hint: 'Edit and cancel channel events.' },
+]
+
+const PERMISSION_GROUPS: PermissionGroup[] = [
+  {
+    id: 'channel',
+    title: 'Channel permissions',
+    hint: 'Access and management for this channel.',
+    icon: 'lock',
+    kinds: ['text', 'voice', 'post'],
+    rows: CHANNEL_ROWS,
+  },
+  {
+    id: 'text',
+    title: 'Text channel permissions',
+    hint: 'What members can post and do in this channel.',
+    icon: 'hash',
+    kinds: ['text', 'post'],
+    rows: TEXT_ROWS,
+  },
+  {
+    id: 'voice',
+    title: 'Voice channel permissions',
+    hint: 'Controls for this voice room and its microphone.',
+    icon: 'volume',
+    kinds: ['voice'],
+    rows: VOICE_ROWS,
+  },
+  {
+    id: 'voice-chat',
+    title: 'Text chat in voice',
+    hint: 'The text feed shown below this voice room.',
+    icon: 'reply',
+    kinds: ['voice'],
+    rows: TEXT_ROWS,
+  },
+  {
+    id: 'advanced',
+    title: 'Advanced permissions',
+    hint: 'Events and other channel tools.',
+    icon: 'shield',
+    kinds: ['text', 'voice', 'post'],
+    rows: ADVANCED_ROWS,
+  },
 ]
 
 const KIND_LABEL: Record<ChannelKind, string> = {
@@ -61,14 +205,16 @@ function RoleBadge({ role }: { role: ServerRole }) {
 export function ChannelSettingsModal({
   server,
   channel,
-  canManage,
+  canManageOverview,
+  canManagePermissions,
   onUpdate,
   onClose,
   onNotify,
 }: {
   server: Server
   channel: Channel
-  canManage: boolean
+  canManageOverview: boolean
+  canManagePermissions: boolean
   onUpdate: (server: Server) => void
   onClose: () => void
   onNotify: (text: string) => void
@@ -79,9 +225,12 @@ export function ChannelSettingsModal({
   const [label, setLabel] = useState(channel.label)
   const [kind, setKind] = useState<ChannelKind>(channel.kind ?? 'text')
   const [categoryId, setCategoryId] = useState(category?.id ?? server.categories[0]?.id ?? '')
-  const [roleId, setRoleId] = useState(
-    (server.roles.find((role) => role.owner) ?? server.roles[0])?.id ?? '',
-  )
+  const [roleId, setRoleId] = useState(() => {
+    const assignable =
+      server.roles.find((role) => role.default) ??
+      server.roles.find((role) => !role.owner && !role.manage)
+    return (assignable ?? server.roles[0])?.id ?? ''
+  })
   const { closing, requestClose } = useMotionClose(onClose)
 
   useEffect(() => {
@@ -102,8 +251,14 @@ export function ChannelSettingsModal({
   }, [requestClose])
 
   const selectedRole = server.roles.find((role) => role.id === roleId)
-  const rows = useMemo(
-    () => PERMISSION_ROWS.filter((row) => !row.voiceOnly || kind === 'voice'),
+  const roleHasFullAccess = Boolean(
+    selectedRole &&
+      (selectedRole.owner ||
+        selectedRole.manage ||
+        selectedRole.permissions?.administrator),
+  )
+  const groups = useMemo(
+    () => PERMISSION_GROUPS.filter((group) => group.kinds.includes(kind)),
     [kind],
   )
   const overrideCount = channel.permissionOverrides?.reduce(
@@ -112,7 +267,7 @@ export function ChannelSettingsModal({
   ) ?? 0
 
   const saveOverview = () => {
-    if (!canManage) return
+    if (!canManageOverview) return
     if (!label.trim()) {
       onNotify('Give the channel a name.')
       return
@@ -125,12 +280,12 @@ export function ChannelSettingsModal({
     permission: ChannelPermission,
     setting: 'inherit' | ChannelPermissionSetting,
   ) => {
-    if (!canManage || !roleId) return
+    if (!canManagePermissions || !roleId || roleHasFullAccess) return
     onUpdate(setChannelPermission(server, channel.id, roleId, permission, setting))
   }
 
   const resetRole = () => {
-    if (!canManage || !roleId) return
+    if (!canManagePermissions || !roleId) return
     const overrides = (channel.permissionOverrides ?? []).filter(
       (entry) => entry.roleId !== roleId,
     )
@@ -173,10 +328,14 @@ export function ChannelSettingsModal({
           </button>
         </header>
 
-        {!canManage && (
+        {(!canManageOverview || !canManagePermissions) && (
           <div className="channel-settings-note">
             <Icon name="lock" size={13} />
-            You need the Manage Server permission to edit this channel.
+            {!canManageOverview && !canManagePermissions
+              ? 'You need Manage Channel or Manage Permissions to edit this channel.'
+              : !canManageOverview
+                ? 'You can edit permissions here, but Manage Channel is required for the overview.'
+                : 'You can edit the overview, but Manage Permissions is required to change role overrides.'}
           </div>
         )}
 
@@ -196,7 +355,7 @@ export function ChannelSettingsModal({
                   className="text-input"
                   value={label}
                   maxLength={32}
-                  disabled={!canManage}
+                  disabled={!canManageOverview}
                   onChange={(event) => setLabel(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') saveOverview()
@@ -208,7 +367,7 @@ export function ChannelSettingsModal({
                 <select
                   className="server-select"
                   value={kind}
-                  disabled={!canManage}
+                  disabled={!canManageOverview}
                   onChange={(event) => setKind(event.target.value as ChannelKind)}
                 >
                   <option value="text">Text</option>
@@ -221,7 +380,7 @@ export function ChannelSettingsModal({
                 <select
                   className="server-select"
                   value={categoryId}
-                  disabled={!canManage}
+                  disabled={!canManageOverview}
                   onChange={(event) => setCategoryId(event.target.value)}
                 >
                   {server.categories.map((entry) => (
@@ -241,7 +400,7 @@ export function ChannelSettingsModal({
                   setKind(channel.kind ?? 'text')
                   setCategoryId(category?.id ?? '')
                 }}
-                disabled={!canManage}
+                disabled={!canManageOverview}
               >
                 Reset
               </button>
@@ -249,7 +408,7 @@ export function ChannelSettingsModal({
                 type="button"
                 className="pill-btn pill-primary"
                 onClick={saveOverview}
-                disabled={!canManage}
+                disabled={!canManageOverview}
               >
                 <Icon name="check" size={14} /> Save changes
               </button>
@@ -298,41 +457,69 @@ export function ChannelSettingsModal({
                     type="button"
                     className="channel-permission-reset"
                     onClick={resetRole}
-                    disabled={!canManage}
+                    disabled={!canManagePermissions}
                   >
                     Reset role
                   </button>
                 </div>
-                {rows.map((row) => {
-                  const setting = roleSetting(channel, selectedRole.id, row.id)
-                  return (
-                    <div className="channel-permission-row" key={row.id}>
-                      <div className="channel-permission-copy">
-                        <strong>{row.label}</strong>
-                        <span>{row.hint}</span>
+                {roleHasFullAccess && (
+                  <p className="channel-permission-lock">
+                    <Icon name="lock" size={12} />
+                    {selectedRole?.owner ? 'The server owner' : 'This manager role'} always has
+                    full access to every channel, so overrides here are ignored.
+                  </p>
+                )}
+                {groups.map((group) => (
+                  <section className="channel-permission-group" key={group.id}>
+                    <header className="channel-permission-group-head">
+                      <span className="channel-permission-group-icon">
+                        <Icon name={group.icon} size={13} />
+                      </span>
+                      <div>
+                        <strong>{group.title}</strong>
+                        <span>{group.hint}</span>
                       </div>
-                      <div className="channel-permission-states" role="group" aria-label={row.label}>
-                        {(['inherit', 'allow', 'deny'] as const).map((value) => (
-                          <button
-                            key={value}
-                            type="button"
-                            className={`channel-permission-state is-${value} ${
-                              setting === value ? 'is-selected' : ''
-                            }`}
-                            onClick={() => updatePermission(row.id, value)}
-                            disabled={!canManage}
-                            aria-pressed={setting === value}
+                    </header>
+                    {group.rows.map((row) => {
+                      const setting = roleSetting(channel, selectedRole.id, row.id)
+                      return (
+                        <div className="channel-permission-row" key={row.id}>
+                          <div className="channel-permission-copy">
+                            <strong>{row.label}</strong>
+                            <span>{row.hint}</span>
+                          </div>
+                          <div
+                            className="channel-permission-states"
+                            role="group"
+                            aria-label={row.label}
                           >
-                            {value === 'inherit' ? 'Inherit' : value === 'allow' ? 'Allow' : 'Deny'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
+                            {(['inherit', 'allow', 'deny'] as const).map((value) => (
+                              <button
+                                key={value}
+                                type="button"
+                                className={`channel-permission-state is-${value} ${
+                                  setting === value ? 'is-selected' : ''
+                                }`}
+                                onClick={() => updatePermission(row.id, value)}
+                                disabled={!canManagePermissions || roleHasFullAccess}
+                                aria-pressed={setting === value}
+                              >
+                                {value === 'inherit'
+                                  ? 'Inherit'
+                                  : value === 'allow'
+                                    ? 'Allow'
+                                    : 'Deny'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </section>
+                ))}
                 <span className="channel-permission-foot">
-                  Inherit follows the role's server-wide access. Channel overrides only apply to
-                  this channel.
+                  Inherit follows the role's server-wide access. Allow and Deny only apply to this
+                  channel and never change the role's settings.
                 </span>
               </div>
             )}

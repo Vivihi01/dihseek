@@ -11,6 +11,7 @@ export function DirectMessageModal({
   target,
   messages,
   onSend,
+  onDeleteMessage,
   onClose,
   onNotify,
 }: {
@@ -18,6 +19,7 @@ export function DirectMessageModal({
   target: Member
   messages: ChatMessage[]
   onSend: (text: string) => void
+  onDeleteMessage: (messageId: string) => void
   onClose: () => void
   onNotify: (text: string) => void
 }) {
@@ -133,7 +135,20 @@ export function DirectMessageModal({
                           <span>{message.time}</span>
                         </span>
                       )}
-                      <div className="dm-bubble">{renderRich(message.content, true)}</div>
+                      <div className="dm-bubble-row">
+                        <div className="dm-bubble">{renderRich(message.content, true)}</div>
+                        {mine && (
+                          <button
+                            type="button"
+                            className="dm-delete"
+                            title="Delete message"
+                            aria-label="Delete message"
+                            onClick={() => onDeleteMessage(message.id)}
+                          >
+                            <Icon name="trash" size={11} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )
