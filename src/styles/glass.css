@@ -1,0 +1,235 @@
+/* ============================================================ glass theme */
+
+.theme-glass {
+  --bg-0: #060b12;
+  --panel: rgba(14, 26, 38, 0.46);
+  --panel-solid: #0b141d;
+  --panel-2: rgba(24, 39, 54, 0.52);
+  --line: rgba(212, 235, 255, 0.14);
+  --line-strong: rgba(212, 235, 255, 0.24);
+}
+
+/* Keep a cool ambient backdrop behind the panes when no wallpaper is set. */
+.theme-glass .art-none {
+  background:
+    radial-gradient(58% 72% at 10% 2%, rgba(var(--accent-rgb), 0.24), transparent 62%),
+    radial-gradient(55% 70% at 92% 6%, rgba(129, 140, 248, 0.18), transparent 64%),
+    radial-gradient(82% 88% at 50% 110%, rgba(45, 212, 191, 0.13), transparent 60%),
+    linear-gradient(165deg, #0a1520, #05090f 55%, #060b12);
+}
+
+/* The shell stays transparent so the wallpaper glows through every pane. */
+.app.theme-glass .rail,
+.app.theme-glass .channels,
+.app.theme-glass .chat,
+.app.theme-glass .members,
+.app.theme-glass .friends-view {
+  border-color: rgba(212, 235, 255, 0.16);
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.09),
+      rgba(255, 255, 255, 0.015) 38%,
+      rgba(2, 7, 12, 0.52) 100%
+    ),
+    rgba(7, 15, 23, 0.54);
+  box-shadow:
+    0 22px 55px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+}
+
+.app.theme-glass .chat-header,
+.app.theme-glass .members-head,
+.app.theme-glass .friends-header {
+  border-bottom-color: rgba(212, 235, 255, 0.12);
+}
+
+.app.theme-glass .members-search {
+  border-color: rgba(212, 235, 255, 0.14);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.app.theme-glass .composer {
+  border-color: rgba(212, 235, 255, 0.2);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(4, 10, 16, 0.55)),
+    rgba(8, 16, 24, 0.4);
+  box-shadow:
+    0 16px 42px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.app.theme-glass .composer:focus-within {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(5, 12, 18, 0.6)),
+    rgba(8, 16, 24, 0.46);
+  box-shadow:
+    0 0 0 3px rgba(var(--accent-rgb), 0.1),
+    0 18px 46px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.app.theme-glass .composer.is-voice-live,
+.app.theme-glass .composer.is-voice-live:focus-within {
+  border-color: rgba(74, 222, 128, 0.32);
+  box-shadow:
+    0 0 0 3px rgba(34, 197, 94, 0.06),
+    0 16px 42px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.app.theme-glass .game-gallery .game-card {
+  border-color: rgba(212, 235, 255, 0.18);
+  background: rgba(8, 16, 24, 0.68);
+}
+
+.app.theme-glass .game-gallery .game-card.is-selected {
+  border-color: var(--game-accent, var(--accent));
+}
+
+.app.theme-glass .game-gallery .game-name {
+  background: linear-gradient(180deg, rgba(10, 19, 28, 0.82), rgba(6, 12, 18, 0.94));
+}
+
+.app.theme-glass .teammates-search-panel {
+  border-left-color: rgba(212, 235, 255, 0.1);
+  background: rgba(255, 255, 255, 0.018);
+}
+
+/* Floating menus and popouts share the same frosted pane. */
+.theme-glass :is(
+  .profile-popout,
+  .server-menu,
+  .pinned-panel,
+  .composer-popover,
+  .composer-trigger-menu,
+  .dm-panel,
+  .account-switch-card
+) {
+  border-color: rgba(212, 235, 255, 0.18);
+  background:
+    linear-gradient(155deg, rgba(38, 56, 74, 0.86), rgba(6, 12, 19, 0.94));
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(1.25);
+  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+}
+
+/* Dialogs */
+.theme-glass .modal-overlay {
+  background: rgba(4, 9, 14, 0.56);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.theme-glass .settings-modal,
+.theme-glass .rewards-modal,
+.theme-glass .server-hub,
+.theme-glass .channel-settings-modal {
+  border-color: rgba(212, 235, 255, 0.2);
+  background:
+    linear-gradient(155deg, rgba(44, 62, 82, 0.82), rgba(6, 12, 19, 0.94) 58%, rgba(3, 7, 12, 0.96));
+  box-shadow:
+    0 42px 120px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(28px) saturate(1.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+}
+
+.theme-glass .settings-nav {
+  border-right-color: rgba(212, 235, 255, 0.12);
+  background: rgba(7, 14, 21, 0.42);
+}
+
+.theme-glass .settings-main {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(4, 9, 14, 0.3));
+}
+
+.theme-glass .settings-nav-item.is-active {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.theme-glass .settings-nav-item.is-active::before {
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.6);
+}
+
+.theme-glass .settings-close {
+  border-color: rgba(212, 235, 255, 0.2);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.theme-glass .text-input {
+  border-color: rgba(212, 235, 255, 0.16);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.theme-glass .editor-section {
+  border-top-color: rgba(212, 235, 255, 0.1);
+}
+
+.theme-glass .settings-row {
+  border-bottom-color: rgba(212, 235, 255, 0.08);
+}
+
+.theme-glass .theme-card {
+  border-color: rgba(212, 235, 255, 0.14);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.theme-glass .theme-card.is-selected {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+/* Theme picker preview */
+.theme-preview-glass .theme-preview {
+  position: relative;
+  background:
+    radial-gradient(80% 90% at 18% 8%, rgba(var(--accent-rgb), 0.45), transparent 60%),
+    radial-gradient(70% 80% at 96% 98%, rgba(129, 140, 248, 0.35), transparent 60%),
+    #0a121b;
+}
+
+.theme-preview-glass .theme-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.03) 30%,
+    transparent 52%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+}
+
+.theme-preview-glass .theme-preview-rail {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.05));
+}
+
+.theme-preview-glass .theme-preview-side {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.theme-preview-glass .theme-preview-main {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(4, 10, 16, 0.4));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.theme-preview-glass .theme-preview-main span {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.theme-preview-glass .theme-preview-main span:first-child {
+  background: rgba(var(--accent-rgb), 0.65);
+}
