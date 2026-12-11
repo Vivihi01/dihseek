@@ -11,6 +11,11 @@
   font-size: 11.5px;
   font-weight: 600;
   user-select: none;
+  -webkit-app-region: drag;
+}
+
+.is-desktop .window-controls {
+  display: none;
 }
 
 .titlebar-center {

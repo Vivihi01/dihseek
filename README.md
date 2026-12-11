@@ -42,6 +42,15 @@ npm run preview
 
 The production build is written to `dist/`. Serve it over HTTP — opening `index.html` directly from the filesystem will not work because browsers block module scripts on `file://` URLs.
 
+## Desktop app (Windows)
+
+```bash
+npm run desktop    # build and launch the desktop shell
+npm run dist:win   # produce the installer and portable exe in release/
+```
+
+The Windows builds are published on the [Releases](https://github.com/Vivihi01/dihseek/releases) page. They are unsigned, so Windows SmartScreen may ask you to confirm before running them. The desktop app stores its data separately from the browser version.
+
 ## How your data works
 
 - Everything is stored in the browser (`localStorage` and IndexedDB).

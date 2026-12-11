@@ -4,11 +4,15 @@
   "version": "0.64.0",
   "description": "A local-first, Discord-style client for the browser.",
   "license": "UNLICENSED",
+  "author": "Vivihi01",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -18,7 +22,51 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "typescript": "~5.7.2",
     "vite": "^6.0.7"
+  },
+  "build": {
+    "appId": "app.dihseek.client",
+    "productName": "DihSeek",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "DihSeek-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DihSeek"
+    },
+    "portable": {
+      "artifactName": "DihSeek-Portable-${version}.exe"
+    }
   }
 }
