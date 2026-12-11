@@ -58,6 +58,20 @@ body,
   pointer-events: none;
 }
 
+/* The desktop window already provides the frame, so drop the faux bezel. */
+.is-desktop #root {
+  padding: 0;
+}
+
+.is-desktop #root::after {
+  display: none;
+}
+
+.is-desktop .app,
+.is-desktop .login-screen {
+  border-radius: 0;
+}
+
 body {
   overflow: hidden;
   background: var(--bg-0);
