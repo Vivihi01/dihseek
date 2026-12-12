@@ -1,6 +1,18 @@
 # DihSeek
 
+[![Join the DihSeek Discord](https://img.shields.io/badge/Join%20the%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/sched)
+
 A local-first, Discord-style desktop client that runs entirely in your browser. Accounts, servers, messages, and settings live on your device — there is no backend, no cloud sync, and no telemetry.
+
+![DihSeek chat view](docs/screenshots/chat.png)
+
+## Screenshots
+
+| Profiles and badges | Channel permissions |
+| --- | --- |
+| ![Profile popout with founder badge and DihSeek+ badge](docs/screenshots/profile.png) | ![Per-channel role permissions with Inherit, Allow and Deny](docs/screenshots/permissions.png) |
+| **Update notices** | **Welcome screen** |
+| ![Centered update dialog with release notes](docs/screenshots/update-dialog.png) | ![DihSeek sign-in screen](docs/screenshots/login.png) |
 
 ## Features
 
@@ -90,6 +102,10 @@ src/
   updates.ts    update manifest fetch and version comparison
   types.ts      shared TypeScript types
 ```
+
+## Community
+
+Questions, ideas, or just want to hang out? [Join the DihSeek Discord](https://discord.gg/sched).
 
 ## Disclaimer
 
