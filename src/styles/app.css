@@ -9608,6 +9608,33 @@
   opacity: 0.45;
 }
 
+@media (max-width: 1180px) {
+  .chat.is-voice-channel.is-chat-open .voice-stage-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .chat.is-voice-channel.is-chat-open .voice-stage-actions {
+    width: 100%;
+    padding-left: 0;
+  }
+
+  .chat.is-voice-channel.is-chat-open .voice-stage-copy h2 {
+    gap: 6px;
+    font-size: 18px;
+    overflow-wrap: normal;
+  }
+
+  .chat.is-voice-channel.is-chat-open .voice-stage-count {
+    display: block;
+    margin-left: 0;
+  }
+
+  .chat.is-voice-channel.is-chat-open .voice-stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 980px) {
   .chat.is-voice-channel.is-chat-open {
     grid-template-columns: minmax(0, 1fr);

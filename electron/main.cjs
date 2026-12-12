@@ -56,7 +56,21 @@ function normalizeReleaseNotes(releaseNotes) {
     ? releaseNotes.map((entry) => entry?.note ?? '').join('\n')
     : releaseNotes
   if (typeof raw !== 'string') return []
-  return raw
+  let text = raw
+  if (/<[a-z][\s\S]*>/i.test(text)) {
+    text = text
+      .replace(/<li[^>]*>/gi, '\n- ')
+      .replace(/<\/(p|div|h[1-6]|ul|ol|li|blockquote)>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#0*39;|&#x27;/gi, "'")
+  }
+  return text
     .split(/\r?\n/)
     .map((line) => line.replace(/^[-*#\s]+/, '').trim())
     .filter(Boolean)
