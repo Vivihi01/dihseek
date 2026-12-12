@@ -5,6 +5,7 @@ import type {
   ChatSettings,
   LanguageId,
   Member,
+  ServerEmoji,
   ServerGif,
   ServerRole,
   ServerSound,
@@ -14,6 +15,7 @@ import { isVideoSrc, prepareMedia } from '../media'
 import { putMedia, useMediaSrc } from '../mediaStore'
 import { closeDelay, useAnimatedFlag } from '../motion'
 import { canMentionRole, isServerManager, roleMentionToken } from '../servers'
+import { mentionsRole, mentionsUsername } from '../notifications'
 import {
   EMOJI_SHORTCODES,
   convertEmojiShortcodes,
@@ -21,6 +23,7 @@ import {
   type EmojiSuggestion,
 } from '../emoji'
 import { Icon, type IconName } from './Icon'
+import { ReactionFace, ReactionPicker, type ReactionPick } from './ReactionPicker'
 import { Avatar, IconButton, MemberName } from './ui'
 import fireGif from '../assets/gifs/fire.gif'
 import waveGif from '../assets/gifs/wave.gif'
@@ -383,10 +386,6 @@ function messagePreview(message: ChatMessage): string {
   return message.content.replace(/\n/g, ' ')
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 function MessageRow({
   message,
   author,
@@ -394,6 +393,7 @@ function MessageRow({
   selfRoleIds,
   serverRoles,
   serverOwner,
+  serverEmojis,
   onOpenMember,
   onToggleReaction,
   onTogglePin,
@@ -410,8 +410,9 @@ function MessageRow({
   selfRoleIds: string[]
   serverRoles: ServerRole[]
   serverOwner: string
+  serverEmojis: ServerEmoji[]
   onOpenMember: (id: string) => void
-  onToggleReaction: (messageId: string, emoji: string) => void
+  onToggleReaction: (messageId: string, pick: ReactionPick) => void
   onTogglePin: (messageId: string) => void
   onDeleteMessage: (messageId: string) => void
   canDeleteAny: boolean
@@ -437,21 +438,30 @@ function MessageRow({
   const usernameMentioned =
     Boolean(selfUsername) &&
     author.username !== selfUsername &&
-    new RegExp(`(^|[^a-zA-Z0-9_.-])@${escapeRegExp(selfUsername)}(?![a-zA-Z0-9_.-])`, 'i').test(
-      message.content,
-    )
+    mentionsUsername(message.content, selfUsername)
   const selfRoleSet = new Set(selfRoleIds)
   const roleMentioned =
     author.username !== selfUsername &&
-    mentionableRoles.some((role) => {
-      if (!selfRoleSet.has(role.id)) return false
-      const token = escapeRegExp(roleMentionToken(role.name))
-      return new RegExp(
-        `(^|[^a-zA-Z0-9_.-])@${token}(?![a-zA-Z0-9_.-])`,
-        'i',
-      ).test(message.content)
-    })
+    mentionableRoles.some(
+      (role) => selfRoleSet.has(role.id) && mentionsRole(message.content, role),
+    )
   const mentioned = !isDeleted && (usernameMentioned || roleMentioned)
+  const [reactionAnchor, setReactionAnchor] = useState<{
+    left: number
+    right: number
+    top: number
+    bottom: number
+  } | null>(null)
+
+  const openReactionPicker = (button: HTMLButtonElement) => {
+    const rect = button.getBoundingClientRect()
+    setReactionAnchor({
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+    })
+  }
 
   return (
     <div
@@ -545,26 +555,43 @@ function MessageRow({
 
         {!isDeleted && message.reactions && message.reactions.length > 0 && (
           <div className="message-reactions">
-            {message.reactions.map((reaction) => (
+            {message.reactions.map((reaction) => {
+              const pickedByMe = Array.isArray(reaction.users)
+                ? reaction.users.includes(selfUsername)
+                : Boolean(reaction.mine)
+              return (
               <button
                 type="button"
                 key={reaction.emoji}
-                className={`reaction ${reaction.mine ? 'is-mine' : ''}`}
-                title={canReact ? 'React with this emoji' : 'You cannot add reactions here'}
+                className={`reaction ${pickedByMe ? 'is-mine' : ''}`}
+                title={
+                  canReact
+                    ? reaction.custom
+                      ? `React with :${reaction.custom.name}:`
+                      : `React with ${reaction.emoji}`
+                    : 'You cannot add reactions here'
+                }
                 disabled={!canReact}
-                onClick={() => onToggleReaction(message.id, reaction.emoji)}
+                onClick={() =>
+                  onToggleReaction(message.id, {
+                    emoji: reaction.emoji,
+                    custom: reaction.custom,
+                  })
+                }
               >
-                <span>{reaction.emoji}</span>
+                <ReactionFace reaction={reaction} />
                 <span className="reaction-count">{reaction.count}</span>
               </button>
-            ))}
+              )
+            })}
             {canReact && (
               <button
                 type="button"
-                className="reaction reaction-add"
+                className={`reaction reaction-add ${reactionAnchor ? 'is-open' : ''}`}
                 title="Add reaction"
                 aria-label="Add reaction"
-                onClick={() => onToggleReaction(message.id, '🔥')}
+                aria-haspopup="dialog"
+                onClick={(event) => openReactionPicker(event.currentTarget)}
               >
                 <Icon name="smile" size={14} />
               </button>
@@ -590,9 +617,10 @@ function MessageRow({
           <button
             type="button"
             className="message-tool"
-            title="React with 🔥"
-            aria-label="React with fire"
-            onClick={() => onToggleReaction(message.id, '🔥')}
+            title="Add reaction"
+            aria-label="Add reaction"
+            aria-haspopup="dialog"
+            onClick={(event) => openReactionPicker(event.currentTarget)}
           >
             <Icon name="smile" size={14} />
           </button>
@@ -609,6 +637,18 @@ function MessageRow({
           </button>
         )}
       </div>
+      )}
+
+      {canReact && reactionAnchor && (
+        <ReactionPicker
+          anchorRect={reactionAnchor}
+          serverEmojis={serverEmojis}
+          onPick={(pick) => {
+            setReactionAnchor(null)
+            onToggleReaction(message.id, pick)
+          }}
+          onClose={() => setReactionAnchor(null)}
+        />
       )}
     </div>
   )
@@ -936,6 +976,7 @@ export function ChatView({
   fontSize,
   language,
   serverGifs = [],
+  serverEmojis = [],
   serverSounds = [],
   selfMember,
   voiceConnected = false,
@@ -969,7 +1010,7 @@ export function ChatView({
   membersById: Record<string, Member>
   onOpenMember: (id: string) => void
   onSend: (text: string) => void
-  onToggleReaction: (messageId: string, emoji: string) => void
+  onToggleReaction: (messageId: string, pick: ReactionPick) => void
   onTogglePin: (messageId: string) => void
   onDeleteMessage: (messageId: string) => void
   canDeleteAny?: boolean
@@ -983,6 +1024,7 @@ export function ChatView({
   fontSize: number
   language: LanguageId
   serverGifs?: ServerGif[]
+  serverEmojis?: ServerEmoji[]
   serverSounds?: ServerSound[]
   selfMember: Member
   voiceConnected?: boolean
@@ -1194,6 +1236,7 @@ export function ChatView({
           selfRoleIds={selfServerRoleIds}
           serverRoles={serverRoles}
           serverOwner={serverOwner}
+          serverEmojis={serverEmojis}
           onOpenMember={onOpenMember}
           onToggleReaction={onToggleReaction}
           onTogglePin={onTogglePin}
@@ -1222,6 +1265,7 @@ export function ChatView({
     selfServerRoleIds,
     serverRoles,
     serverOwner,
+    serverEmojis,
   ])
 
   const pinnedMessages = messages.filter((message) => message.pinned)

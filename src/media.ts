@@ -52,6 +52,8 @@ export function readFileAsDataUrl(file: File): Promise<string> {
 
 export const SOUND_MAX_BYTES = 5 * 1024 * 1024
 export const SOUND_MAX_SECONDS = 20
+export const EMOJI_MAX_BYTES = 512 * 1024
+export const EMOJI_MAX_SIZE = 128
 
 function readAudioDuration(file: File): Promise<number> {
   return new Promise((resolve) => {
@@ -164,6 +166,41 @@ export async function prepareMedia(file: File, kind: MediaKind): Promise<string>
 
   try {
     const compressed = await canvasToBlob(canvas, limit.quality)
+    return await putMedia(compressed, 'image')
+  } catch {
+    return putMedia(file, 'image')
+  }
+}
+
+/**
+ * Server emojis are tiny reaction images. Animations are kept as-is so GIFs
+ * stay animated, while static images are squared down to 128px to save space.
+ */
+export async function prepareEmoji(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Choose a PNG, GIF, WebP or APNG image for the emoji.')
+  }
+  if (file.size > EMOJI_MAX_BYTES) {
+    throw new Error(`That emoji is too large — keep it under ${formatMb(EMOJI_MAX_BYTES)}.`)
+  }
+  if (ANIMATED_TYPES.has(file.type)) return putMedia(file, 'image')
+
+  const original = await readFileAsDataUrl(file)
+  const image = await loadImage(original)
+  const scale = Math.min(1, EMOJI_MAX_SIZE / Math.max(image.width, image.height))
+  const width = Math.max(1, Math.round(image.width * scale))
+  const height = Math.max(1, Math.round(image.height * scale))
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return putMedia(file, 'image')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, 0, 0, width, height)
+
+  try {
+    const compressed = await canvasToBlob(canvas, 0.92)
     return await putMedia(compressed, 'image')
   } catch {
     return putMedia(file, 'image')

@@ -179,7 +179,7 @@ export const DEFAULT_PROFILE: Profile = {
   twoFactorCode: '',
 }
 
-export const APP_VERSION = '0.65.4'
+export const APP_VERSION = '0.65.5'
 
 /** Local profiles kept on one device: 2 casual, up to 8 with DihSeek+. */
 export const LOCAL_ACCOUNT_LIMIT_FREE = 2
@@ -929,6 +929,17 @@ export function profileBadgeById(id: string): ProfileBadge | undefined {
   return PROFILE_BADGES.find((badge) => badge.id === id)
 }
 
+/**
+ * A custom badge named "DihSeek+" is the membership badge, not a free-form
+ * design, so it uses the official illustrated artwork instead of the generic
+ * glyph shield. An uploaded logo still wins and keeps the custom shape.
+ */
+export function customBadgeImage(customBadge: Profile['customBadge']): string | undefined {
+  if (!customBadge?.label?.trim() || customBadge.logo) return undefined
+  const normalized = customBadge.label.replace(/[\s_-]+/g, '').toLowerCase()
+  if (normalized !== 'dihseek+') return undefined
+  return profileBadgeById('premium')?.image
+}
 
 export function profileBackdropCss(
   backdrop?: ProfileBackdrop,

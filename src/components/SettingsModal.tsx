@@ -27,6 +27,7 @@ import {
   WALLPAPER_PRESETS,
   WEBSITE_URL,
   accountRestriction,
+  customBadgeImage,
   fontStack,
   formatUserId,
   glowColorHex,
@@ -829,7 +830,10 @@ export function SettingsModal({
       className="profile-badge profile-badge-custom"
       title={`${customBadge.label} — ${customBadge.description || 'Custom DihSeek+ badge'}`}
     >
-      <BadgeMark badge={customBadge} size="sm" />
+      <BadgeMark
+        badge={{ ...customBadge, image: customBadgeImage(customBadge) }}
+        size="sm"
+      />
     </span>
   ) : null
 
@@ -1519,13 +1523,14 @@ export function SettingsModal({
                     color: profile.customBadge?.color ?? '#f5c451',
                     glyph: profile.customBadge?.glyph,
                     logo: profile.customBadge?.logo,
+                    image: customBadgeImage(profile.customBadge),
                   }}
                   size="sm"
                 />
               </span>
               <span className="custom-badge-preview-hint">
                 {isPremium
-                  ? `${profile.customBadge?.label || 'DIHSEEK+'} · shown as a logo on your profile card. Click it to open the badge window.`
+                  ? `${profile.customBadge?.label || 'DIHSEEK+'} · shown on your profile card. Click it to open the badge window.`
                   : 'A developer can grant DihSeek+ access to unlock this.'}
               </span>
             </div>

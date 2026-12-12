@@ -3,6 +3,7 @@ import { useMotionClose, useAnimatedFlag } from '../motion'
 import {
   GAME_CATALOG,
   PROFILE_LINK,
+  customBadgeImage,
   formatUserId,
   profileBackdropCss,
   profileBadgeById,
@@ -112,6 +113,7 @@ export function ProfileCard({
             color: customBadge.color,
             glyph: customBadge.glyph,
             logo: customBadge.logo,
+            image: customBadgeImage(customBadge),
             custom: true,
           },
         ]

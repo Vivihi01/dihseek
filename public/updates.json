@@ -1,14 +1,16 @@
 {
   "latest": {
-    "version": "0.65.4",
+    "version": "0.65.5",
     "date": "December 11, 2026",
-    "title": "Mod and Bot badges, plus a continuous name slide",
+    "title": "Reaction picker, server emojis and real notifications",
     "notes": [
-      "The Mod and Bot profile badges now use their new illustrated artwork.",
-      "Gradient slide names now loop in one direction instead of bouncing back and forth.",
-      "Screen sharing works in the desktop app, and deafening mutes your microphone automatically.",
-      "Primary buttons follow the red DihSeek logo, text is brighter and corners are rounder.",
-      "All official profile badges now use the new artwork."
+      "Reactions now open a full emoji picker with quick picks, search and the server's own custom emojis — not just fire.",
+      "Server managers can upload up to 20 custom reaction emojis (512 KB each) under Server settings → Custom emojis.",
+      "The red Community badge now counts only real activity: mentions of you or your role, replies to your messages, and reactions to your messages.",
+      "A custom badge named DihSeek+ now wears the official purple badge artwork instead of a generic star.",
+      "The Mod and Bot profile badges use their new illustrated artwork.",
+      "Gradient slide names loop continuously in one direction instead of bouncing back and forth.",
+      "Includes desktop screen sharing, automatic microphone mute when deafened, red primary controls, brighter text and rounder corners."
     ],
     "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
   }

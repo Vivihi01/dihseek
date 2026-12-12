@@ -300,6 +300,13 @@ export type ServerGif = {
   addedAt: string
 }
 
+export type ServerEmoji = {
+  id: string
+  name: string
+  src: string
+  addedAt: string
+}
+
 export type Server = {
   id: string
   name: string
@@ -319,6 +326,7 @@ export type Server = {
   members: ServerMember[]
   sounds?: ServerSound[]
   gifs?: ServerGif[]
+  emojis?: ServerEmoji[]
 }
 
 export type MemberServerRole = {
@@ -431,9 +439,14 @@ export type ChannelCategory = {
 }
 
 export type Reaction = {
+  /** Unicode glyph, or `:name:` for a server emoji. */
   emoji: string
   count: number
   mine?: boolean
+  /** Local account usernames that picked this reaction. */
+  users?: string[]
+  /** Present when this reaction uses an emoji uploaded by the server. */
+  custom?: { name: string; src: string }
 }
 
 export type VoiceParticipant = {

@@ -40,6 +40,7 @@ import { ChannelSidebar } from './components/ChannelSidebar'
 import { ChannelSettingsModal } from './components/ChannelSettingsModal'
 import { Icon } from './components/Icon'
 import { ChatView } from './components/ChatView'
+import type { ReactionPick } from './components/ReactionPicker'
 import { MemberList } from './components/MemberList'
 import { ProfileCard } from './components/ProfileCard'
 import { SettingsModal, type SettingsTab } from './components/SettingsModal'
@@ -89,6 +90,7 @@ import {
   firstChannel,
   findChannel,
   highestRole,
+  isServerManager,
   joinServerByCode,
   leaveServer,
   memberOf,
@@ -116,6 +118,7 @@ import {
   type SocialStore,
 } from './social'
 import { clearMediaStore } from './mediaStore'
+import { messageMentionsViewer, reactionHasOtherUsers } from './notifications'
 
 /* ------------------------------------------------------------------ utils */
 
@@ -1482,6 +1485,51 @@ export default function App() {
   }, [accounts, messagesByChannel, profile.username, profile.userId])
 
   const messages = messagesByChannel[currentChannel.id] ?? []
+
+  /*
+   * Only real activity belongs in the notification pill: someone tagging this
+   * account or a role it holds, replying to one of its messages, or reacting
+   * to a message it wrote. Everything else stays silent.
+   */
+  const notificationCount = useMemo(() => {
+    const username = profile.username
+    if (!username) return 0
+    const viewerRoleIds = selfMembership?.roleIds ?? []
+    let count = 0
+    for (const channel of visibleServerChannels) {
+      for (const message of messagesByChannel[channel.id] ?? []) {
+        if (message.deleted) continue
+        if (isOwnMessage(message, profile)) {
+          if ((message.reactions ?? []).some((reaction) => reactionHasOtherUsers(reaction, username))) {
+            count += 1
+          }
+          continue
+        }
+        const authorUsername =
+          membersById[message.authorId]?.username ??
+          message.authorId.replace(/^account:/, '')
+        const mentioned = messageMentionsViewer({
+          message,
+          username,
+          roles: activeServer.roles,
+          viewerRoleIds,
+          authorIsManager: isServerManager(activeServer, authorUsername),
+        })
+        const replied =
+          message.replyTo?.author.toLowerCase() === username.toLowerCase()
+        if (mentioned || replied) count += 1
+      }
+    }
+    return count
+  }, [
+    activeServer,
+    membersById,
+    messagesByChannel,
+    profile,
+    selfMembership?.roleIds,
+    visibleServerChannels,
+  ])
+
   const friendCount = socialEntry(social, profile.username).friends.length
   const selfFollowCounts = followCounts(social, profile.username)
 
@@ -2019,7 +2067,8 @@ export default function App() {
     }
   }
 
-  const toggleReaction = (messageId: string, emoji: string) => {
+  const toggleReaction = (messageId: string, pick: ReactionPick) => {
+    const me = profile.username
     setMessagesByChannel((prev) => {
       const list = prev[currentChannel.id] ?? []
       return {
@@ -2027,18 +2076,38 @@ export default function App() {
         [currentChannel.id]: list.map((message) => {
           if (message.id !== messageId) return message
           const reactions = message.reactions ? [...message.reactions] : []
-          const index = reactions.findIndex((reaction) => reaction.emoji === emoji)
+          const index = reactions.findIndex((reaction) => reaction.emoji === pick.emoji)
           if (index === -1) {
-            reactions.push({ emoji, count: 1, mine: true })
+            reactions.push({
+              emoji: pick.emoji,
+              count: 1,
+              mine: true,
+              users: [me],
+              ...(pick.custom ? { custom: pick.custom } : {}),
+            })
           } else {
             const current = reactions[index]
-            const mine = !current.mine
-            reactions[index] = {
-              ...current,
-              mine,
-              count: Math.max(0, current.count + (mine ? 1 : -1)),
+            const tracked = Array.isArray(current.users)
+            const users = tracked ? [...(current.users ?? [])] : []
+            const alreadyMine = tracked ? users.includes(me) : Boolean(current.mine)
+            const count = Math.max(0, current.count + (alreadyMine ? -1 : 1))
+            if (count === 0) {
+              reactions.splice(index, 1)
+            } else {
+              const next: (typeof reactions)[number] = {
+                ...current,
+                count,
+                mine: !alreadyMine,
+                ...(pick.custom ? { custom: pick.custom } : {}),
+              }
+              if (alreadyMine) {
+                if (tracked) next.users = users.filter((user) => user !== me)
+                else delete next.users
+              } else {
+                next.users = tracked ? [...users, me] : [me]
+              }
+              reactions[index] = next
             }
-            if (reactions[index].count === 0) reactions.splice(index, 1)
           }
           return { ...message, reactions }
         }),
@@ -2456,7 +2525,7 @@ export default function App() {
           profile={profile}
           selfMember={selfMember}
           server={activeServer}
-          memberCount={members.length}
+          notificationCount={notificationCount}
           onOpenSettings={() => openSettings('profile')}
           onOpenServerMenu={() => setServersOpen((prev) => !prev)}
           onOpenSelf={() => setPopoutId(selfMember.id)}
@@ -2532,6 +2601,7 @@ export default function App() {
                   fontSize={settings.fontSize}
                   language={settings.language}
                   serverGifs={activeServer.gifs ?? []}
+                  serverEmojis={activeServer.emojis ?? []}
                   serverSounds={activeServer.sounds ?? []}
                   selfMember={selfMember}
                   voiceConnected={Boolean(

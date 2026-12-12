@@ -6,7 +6,15 @@ import {
   type ReactNode,
 } from 'react'
 import { NAME_EFFECT_SPEEDS, NAME_EFFECTS, staticGradientCss } from '../data'
-import { isVideoSrc, prepareMedia, prepareSound, SOUND_MAX_BYTES, SOUND_MAX_SECONDS } from '../media'
+import {
+  EMOJI_MAX_BYTES,
+  isVideoSrc,
+  prepareEmoji,
+  prepareMedia,
+  prepareSound,
+  SOUND_MAX_BYTES,
+  SOUND_MAX_SECONDS,
+} from '../media'
 import { useMediaSrc } from '../mediaStore'
 import { useMotionClose } from '../motion'
 import { tagGlyphColor } from '../tagStyle'
@@ -39,6 +47,7 @@ import type {
   Profile,
   RoleMentionAccess,
   Server,
+  ServerEmoji,
   ServerGif,
   ServerPermissionKey,
   ServerPermissions,
@@ -49,11 +58,31 @@ import { Icon, type IconName } from './Icon'
 import { ServerIcon } from './ServerIcon'
 import { Avatar, BannerVideo, MemberName, NameText } from './ui'
 
+function emojiNameFromFile(filename: string, existing: ServerEmoji[]): string {
+  const base =
+    filename
+      .replace(/\.[^.]+$/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_+-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 28) || 'emoji'
+  const clean = base.length >= 2 ? base : `emoji_${base}`
+  let name = clean
+  let suffix = 2
+  const taken = new Set(existing.map((emoji) => emoji.name))
+  while (taken.has(name)) {
+    name = `${clean.slice(0, 28)}_${suffix}`
+    suffix += 1
+  }
+  return name
+}
+
 type ServerSettingsTab =
   | 'overview'
   | 'tag'
   | 'channels'
   | 'media'
+  | 'emoji'
   | 'soundboard'
   | 'roles'
   | 'members'
@@ -65,6 +94,7 @@ type ServerSettingsIcon =
   | 'tag'
   | 'hash'
   | 'image'
+  | 'smile'
   | 'volume'
   | 'shield'
   | 'users'
@@ -87,6 +117,7 @@ const TAB_GROUPS: {
     items: [
       { id: 'channels', label: 'Channels', icon: 'hash' },
       { id: 'media', label: 'Images & GIFs', icon: 'image' },
+      { id: 'emoji', label: 'Custom emojis', icon: 'smile' },
       { id: 'soundboard', label: 'Soundboard', icon: 'volume' },
     ],
   },
@@ -351,6 +382,33 @@ function ServerGifTile({ gif, onRemove }: { gif: ServerGif; onRemove: () => void
   )
 }
 
+function ServerEmojiTile({
+  emoji,
+  onRemove,
+}: {
+  emoji: ServerEmoji
+  onRemove: () => void
+}) {
+  const src = useMediaSrc(emoji.src)
+  return (
+    <div className="server-emoji-tile">
+      <div className="server-emoji-preview">
+        {src ? <img src={src} alt={`:${emoji.name}:`} loading="lazy" /> : <span>…</span>}
+        <button
+          type="button"
+          className="server-asset-remove"
+          onClick={onRemove}
+          title={`Remove :${emoji.name}:`}
+          aria-label={`Remove :${emoji.name}:`}
+        >
+          <Icon name="trash" size={14} />
+        </button>
+      </div>
+      <strong>:{emoji.name}:</strong>
+    </div>
+  )
+}
+
 function SettingsSwitchRow({
   title,
   hint,
@@ -471,10 +529,12 @@ export function ServerSettingsModal({
   const bannerRef = useRef<HTMLInputElement>(null)
   const soundInput = useRef<HTMLInputElement>(null)
   const gifInput = useRef<HTMLInputElement>(null)
+  const emojiInput = useRef<HTMLInputElement>(null)
   const [uploadingIcon, setUploadingIcon] = useState(false)
   const [uploadingBanner, setUploadingBanner] = useState(false)
   const [uploadingSound, setUploadingSound] = useState(false)
   const [uploadingGif, setUploadingGif] = useState(false)
+  const [uploadingEmoji, setUploadingEmoji] = useState(false)
   const [channelCreateType, setChannelCreateType] = useState<ChannelKind | 'category'>('text')
   const [channelLabel, setChannelLabel] = useState('')
   const [channelCategoryId, setChannelCategoryId] = useState(server.categories[0]?.id ?? '')
@@ -491,6 +551,7 @@ export function ServerSettingsModal({
   const tagIconSrc = useMediaSrc(tagIcon)
   const sounds = server.sounds ?? []
   const gifs = server.gifs ?? []
+  const emojis = server.emojis ?? []
 
   const ownerRole = ownerRoleOf(server)
   const defaultRole = defaultRoleOf(server)
@@ -767,6 +828,40 @@ export function ServerSettingsModal({
       onNotify(error instanceof Error ? error.message : 'Could not read that image.')
     } finally {
       setUploadingGif(false)
+    }
+  }
+
+  const uploadEmoji = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (emojis.length >= 20) {
+      onNotify('Emoji slots are full — remove one first.')
+      return
+    }
+    if (!file.type.startsWith('image/')) {
+      onNotify('Choose a PNG, GIF, WebP or APNG image.')
+      return
+    }
+    if (file.size > EMOJI_MAX_BYTES) {
+      onNotify('That emoji is too large — keep it under 512 KB.')
+      return
+    }
+    setUploadingEmoji(true)
+    try {
+      const src = await prepareEmoji(file)
+      const emoji: ServerEmoji = {
+        id: `emoji-${Date.now().toString(36)}`,
+        name: emojiNameFromFile(file.name, emojis),
+        src,
+        addedAt: new Date().toISOString(),
+      }
+      onUpdate({ ...server, emojis: [...emojis, emoji] })
+      onNotify(`:${emoji.name}: added to this server`)
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Could not read that emoji.')
+    } finally {
+      setUploadingEmoji(false)
     }
   }
 
@@ -1763,6 +1858,75 @@ export function ServerSettingsModal({
     </>
   )
 
+  const emojiTab = (
+    <>
+      <div className="settings-title-row">
+        <div>
+          <h2>Custom emojis</h2>
+          <p className="settings-subtitle">
+            Upload reaction emojis that everyone in this server can use from the reaction picker.
+          </p>
+        </div>
+        <span className="autosave-pill">
+          <Icon name="smile" size={12} /> {emojis.length}/20
+        </span>
+      </div>
+
+      <Section
+        title="Upload emoji"
+        hint="PNG, GIF, WebP or APNG · 512 KB max. Stored locally on this device."
+      >
+        <input
+          ref={emojiInput}
+          type="file"
+          accept="image/*"
+          className="server-hidden-file"
+          onChange={(event) => void uploadEmoji(event)}
+        />
+        <div className="server-asset-upload-row">
+          <button
+            type="button"
+            className="pill-btn pill-primary"
+            disabled={uploadingEmoji || emojis.length >= 20}
+            onClick={() => emojiInput.current?.click()}
+          >
+            <Icon name={uploadingEmoji ? 'refresh' : 'smile'} size={15} />
+            {uploadingEmoji ? 'Uploading…' : 'Choose emoji image'}
+          </button>
+          <span className="save-hint">{emojis.length}/20 · max. 512 KB</span>
+        </div>
+      </Section>
+
+      {emojis.length > 0 ? (
+        <div className="server-emoji-grid">
+          {emojis.map((emoji) => (
+            <ServerEmojiTile
+              key={emoji.id}
+              emoji={emoji}
+              onRemove={() => {
+                onUpdate({
+                  ...server,
+                  emojis: emojis.filter((item) => item.id !== emoji.id),
+                })
+                onNotify(`:${emoji.name}: removed`)
+              }}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="server-asset-empty">
+          <Icon name="smile" size={18} />
+          No custom emojis uploaded yet
+        </div>
+      )}
+
+      <div className="server-inline-note">
+        Members can pick these next to any reaction. Type <b>:name:</b> in the reaction search to
+        find one quickly.
+      </div>
+    </>
+  )
+
   const soundboardTab = (
     <>
       <div className="settings-title-row">
@@ -2709,6 +2873,7 @@ export function ServerSettingsModal({
     tag: tagTab,
     channels: channelsTab,
     media: mediaTab,
+    emoji: emojiTab,
     soundboard: soundboardTab,
     roles: rolesTab,
     members: membersTab,

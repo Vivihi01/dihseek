@@ -25,7 +25,7 @@ type TopBarProps = {
   profile: Profile
   selfMember: Member
   server: Server
-  memberCount: number
+  notificationCount: number
   onOpenSettings: () => void
   onOpenServerMenu: () => void
   onOpenSelf: () => void
@@ -46,7 +46,7 @@ export function TopBar({
   profile,
   selfMember,
   server,
-  memberCount,
+  notificationCount,
   onOpenSettings,
   onOpenServerMenu,
   onOpenSelf,
@@ -96,7 +96,14 @@ export function TopBar({
               <Icon name={tab.icon} size={16} />
             </span>
             <span>{tab.label}</span>
-            {tab.id === 'community' && <span className="tab-count">{memberCount}</span>}
+            {tab.id === 'community' && notificationCount > 0 && (
+              <span
+                className="tab-count"
+                title={`${notificationCount} notification${notificationCount === 1 ? '' : 's'} in ${server.name}`}
+              >
+                {notificationCount > 99 ? '99+' : notificationCount}
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -125,7 +132,17 @@ export function TopBar({
           <Icon name="gift" size={18} />
           <span className="icon-btn-dot" />
         </button>
-        <IconButton icon="bell" label="Notifications" onClick={() => onNotify('You are all caught up')} />
+        <IconButton
+          icon="bell"
+          label="Notifications"
+          onClick={() =>
+            onNotify(
+              notificationCount > 0
+                ? `${notificationCount} notification${notificationCount === 1 ? '' : 's'} — mentions, replies and reactions only`
+                : 'You are all caught up',
+            )
+          }
+        />
       </div>
 
       <button type="button" className="user-chip" onClick={onOpenSelf} title="Your profile">
