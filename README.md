@@ -61,22 +61,22 @@ npm run desktop    # build and launch the desktop shell
 npm run dist:win   # produce the installer and portable exe in release/
 ```
 
-The Windows builds are published on the [Releases](https://github.com/Vivihi01/dihseek-releases/releases) page. Installed builds check that page for new versions and can download and install them directly. Version 0.64.2 and earlier need one manual install of 0.65.0; later releases update from inside the app. They are unsigned, so Windows SmartScreen may ask you to confirm before running them. The desktop app stores its data separately from the browser version.
+The Windows builds are published on the [Releases](https://github.com/Vivihi01/dihseek/releases) page. Installed builds check that page for new versions and can download and install them directly. Because releases moved to this repository, builds from 0.65.1 and earlier need one manual install of 0.65.2; later releases update from inside the app. They are unsigned, so Windows SmartScreen may ask you to confirm before running them. The desktop app stores its data separately from the browser version.
 
 ## Update notices
 
-On launch after sign-in, the app checks the public release repository. Installed Windows builds download a newer release in the background and install it from the notice, while portable and browser builds link to the release download. The notice stays compact so it does not cover chat. A bundled `updates.json` manifest remains the offline fallback: if the manifest lists a newer version, the notice shows its version, release notes, and install link. A missing or unreachable feed is ignored, so the app always starts normally.
+On launch after sign-in, the app checks the latest GitHub release of this repository. Installed Windows builds download a newer release in the background and install it from the notice, while portable and browser builds link to the release download. The notice stays compact so it does not cover chat. A bundled `updates.json` manifest remains the offline fallback: if the manifest lists a newer version, the notice shows its version, release notes, and install link. A missing or unreachable feed is ignored, so the app always starts normally.
 
 The bundled manifest describes the build it ships with. To announce future releases to already-installed builds, host the same JSON somewhere public and set `VITE_UPDATE_MANIFEST_URL` when building, or store it in `localStorage` under `dihseek.updates.manifestUrl.v1`. The manifest shape is:
 
 ```json
 {
   "latest": {
-    "version": "0.65.0",
+    "version": "0.65.2",
     "date": "Month DD, YYYY",
     "title": "Short release title",
     "notes": ["One change per line"],
-    "downloadUrl": "https://github.com/Vivihi01/dihseek-releases/releases/latest"
+    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
   }
 }
 ```

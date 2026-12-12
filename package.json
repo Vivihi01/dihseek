@@ -1,7 +1,7 @@
 {
   "name": "dihseek",
   "private": true,
-  "version": "0.65.1",
+  "version": "0.65.2",
   "description": "A local-first, Discord-style client for the browser.",
   "license": "UNLICENSED",
   "author": "Vivihi01",
@@ -59,7 +59,7 @@
     "publish": {
       "provider": "github",
       "owner": "Vivihi01",
-      "repo": "dihseek-releases",
+      "repo": "dihseek",
       "releaseType": "release"
     },
     "nsis": {

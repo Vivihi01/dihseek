@@ -1,16 +1,17 @@
 {
   "latest": {
-    "version": "0.65.1",
+    "version": "0.65.2",
     "date": "December 11, 2026",
-    "title": "Discord-style voice grid and room chat",
+    "title": "Discord-style voice rooms and releases on the main repo",
     "notes": [
       "Voice rooms now use a Discord-style grid with large avatars, name chips, mute and LIVE badges.",
-      "See connected members under the voice channel with their role, mic state and live call timer.",
+      "Connected members appear under the voice channel with their role, mic state and live call timer.",
       "The Voice Connected panel is back above your profile, with the channel, voice level and disconnect button.",
       "Open the voice channel chat directly from the room with the new Chat button.",
       "Leaving a voice room now removes you from other tabs immediately.",
+      "Releases now live in the main DihSeek repository; installed 0.65.x builds need this one manual update.",
       "Screen sharing and listen-only mode still work in the new layout."
     ],
-    "downloadUrl": "https://github.com/Vivihi01/dihseek-releases/releases/latest"
+    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
   }
 }

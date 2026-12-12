@@ -12,11 +12,10 @@ export type UpdateRelease = {
 export const RELEASES_URL = 'https://github.com/Vivihi01/dihseek/releases'
 
 /**
- * Installed clients cannot read a private source repository. Release binaries
- * are published to a public companion repository so the updater can fetch them
- * without a GitHub token.
+ * Release binaries live next to the source in this public repository, so the
+ * updater and the browser build can fetch them without a GitHub token.
  */
-export const PUBLIC_RELEASES_REPO = 'Vivihi01/dihseek-releases'
+export const PUBLIC_RELEASES_REPO = 'Vivihi01/dihseek'
 export const PUBLIC_RELEASES_URL = `https://github.com/${PUBLIC_RELEASES_REPO}/releases`
 export const PUBLIC_RELEASES_API = `https://api.github.com/repos/${PUBLIC_RELEASES_REPO}/releases/latest`
 

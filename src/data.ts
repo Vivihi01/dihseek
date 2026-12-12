@@ -169,7 +169,7 @@ export const DEFAULT_PROFILE: Profile = {
   twoFactorCode: '',
 }
 
-export const APP_VERSION = '0.65.1'
+export const APP_VERSION = '0.65.2'
 
 /** Local profiles kept on one device: 2 casual, up to 8 with DihSeek+. */
 export const LOCAL_ACCOUNT_LIMIT_FREE = 2

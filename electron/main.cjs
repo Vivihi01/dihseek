@@ -5,7 +5,7 @@ const { autoUpdater } = require('electron-updater')
 
 const APP_ORIGIN = 'app://dihseek'
 const DIST_DIR = path.join(__dirname, '..', 'dist')
-const RELEASES_PAGE = 'https://github.com/Vivihi01/dihseek-releases/releases'
+const RELEASES_PAGE = 'https://github.com/Vivihi01/dihseek/releases'
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
