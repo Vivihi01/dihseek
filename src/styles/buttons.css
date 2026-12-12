@@ -11,16 +11,16 @@
   height: 40px;
   padding: 0 20px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 18px;
   background:
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.12),
+      rgba(255, 255, 255, 0.18),
       rgba(255, 255, 255, 0.03) 46%,
-      rgba(255, 255, 255, 0.05)
+      rgba(0, 0, 0, 0.16)
     ),
-    rgba(7, 14, 22, 0.8);
-  color: #f6faff;
+    linear-gradient(120deg, #ff4d4d 0%, var(--brand-red) 48%, var(--brand-red-deep) 100%);
+  color: #fff;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -28,7 +28,8 @@
   overflow: hidden;
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    0 0 24px rgba(var(--brand-red-rgb), 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition:
     transform 0.18s var(--ease-out-soft),
     box-shadow 0.18s ease,
@@ -44,11 +45,11 @@
   border-radius: inherit;
   background: linear-gradient(
     115deg,
-    rgba(255, 255, 255, 0.75) 0%,
-    rgba(var(--accent-rgb), 0.9) 22%,
-    rgba(129, 140, 248, 0.8) 52%,
-    rgba(45, 212, 191, 0.62) 76%,
-    rgba(255, 255, 255, 0.5) 100%
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 122, 122, 0.9) 22%,
+    rgba(var(--brand-red-rgb), 0.92) 52%,
+    rgba(255, 166, 166, 0.72) 76%,
+    rgba(255, 255, 255, 0.55) 100%
   );
   mask:
     linear-gradient(#fff, #fff) content-box,
@@ -81,8 +82,8 @@
   transform: translateY(-1px);
   box-shadow:
     0 18px 42px rgba(0, 0, 0, 0.36),
-    0 0 24px rgba(var(--accent-rgb), 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    0 0 28px rgba(var(--brand-red-rgb), 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .gradient-button:hover:not(:disabled)::after {
@@ -96,9 +97,9 @@
 .gradient-button:focus-visible {
   outline: none;
   box-shadow:
-    0 0 0 3px rgba(var(--accent-rgb), 0.18),
+    0 0 0 3px rgba(var(--brand-red-rgb), 0.26),
     0 14px 34px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .gradient-button:disabled {
@@ -121,16 +122,16 @@
   background:
     linear-gradient(
       120deg,
-      rgba(var(--accent-rgb), 0.92),
-      rgba(96, 165, 250, 0.88) 46%,
-      rgba(129, 140, 248, 0.9)
+      #ff5252 0%,
+      var(--brand-red) 46%,
+      var(--brand-red-deep) 100%
     ),
-    rgba(9, 17, 27, 0.9);
-  color: #f8fbff;
+    rgba(27, 5, 7, 0.9);
+  color: #fff;
   box-shadow:
     0 16px 38px rgba(0, 0, 0, 0.34),
-    0 0 28px rgba(var(--accent-rgb), 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    0 0 30px rgba(var(--brand-red-rgb), 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .gradient-button-variant::before {
@@ -150,7 +151,7 @@
   min-width: 0;
   height: 32px;
   padding: 0 13px;
-  border-radius: 8px;
+  border-radius: 13px;
   font-size: 12px;
 }
 

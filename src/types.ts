@@ -2,6 +2,8 @@ export type StatusId = 'online' | 'idle' | 'dnd' | 'offline'
 
 export type NameEffect = 'slide' | 'pulse' | 'glow'
 
+export type NameEffectSpeed = 'slow' | 'normal' | 'fast'
+
 export type NameFont =
   | 'default'
   | 'display'
@@ -17,6 +19,7 @@ export type NameStyle = {
   to: string
   animate: boolean
   effect?: NameEffect
+  speed?: NameEffectSpeed
   font?: NameFont
 }
 

@@ -4,7 +4,7 @@
   position: relative;
   flex: 0 0 auto;
   padding: 15px 16px 12px;
-  border-radius: 14px;
+  border-radius: 18px;
   border: 1px solid var(--line);
   background:
     radial-gradient(72% 92% at 18% 0%, rgba(var(--accent-rgb), 0.1), transparent 62%),
@@ -32,7 +32,7 @@
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
   border: 1px solid rgba(var(--accent-rgb), 0.2);
@@ -61,7 +61,7 @@
   gap: 6px;
   height: 23px;
   padding: 0 9px;
-  border-radius: 12px;
+  border-radius: 15px;
   border: 1px solid rgba(var(--accent-rgb), 0.2);
   background: rgba(var(--accent-rgb), 0.08);
   color: #cfe9ff;
@@ -263,7 +263,7 @@
   min-width: 0;
   min-height: 0;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: 15px;
   border: 1px solid var(--line);
   background: linear-gradient(165deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.014));
   overflow: hidden;
@@ -343,7 +343,7 @@
   gap: 4px;
   height: 19px;
   padding: 0 6px;
-  border-radius: 9px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.04);
   color: #b9b9b9;
@@ -374,7 +374,7 @@
 
 .friend-globe-last {
   padding: 9px 10px;
-  border-radius: 9px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: rgba(0, 0, 0, 0.16);
 }
@@ -422,7 +422,7 @@
 
 .friend-globe-stat {
   padding: 7px 8px;
-  border-radius: 8px;
+  border-radius: 11px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.03);
 }
@@ -489,7 +489,7 @@
   gap: 5px;
   height: 32px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 11px;
   border: 1px solid var(--line-strong);
   background: rgba(255, 255, 255, 0.04);
   color: #d8d8d8;
@@ -583,7 +583,7 @@
   min-height: 130px;
   margin-top: 10px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: 15px;
   border: 1px dashed var(--line-strong);
   background: rgba(4, 4, 6, 0.42);
   text-align: center;

@@ -99,6 +99,7 @@ export function ProfileCard({
       color: badge.color,
       glyph: badge.glyph,
       logo: badge.logo,
+      image: badge.image,
     })),
     ...(customBadge
       ? [
@@ -237,12 +238,6 @@ export function ProfileCard({
               <strong>{followingCount}</strong> following
             </span>
           </div>
-
-          {member.isSelf && (
-            <div className="profile-accent-mark" aria-hidden="true">
-              <Icon name="spark" size={14} />
-            </div>
-          )}
 
           <div className="profile-section">
             <span className="profile-label">ABOUT ME</span>

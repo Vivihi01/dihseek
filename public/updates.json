@@ -1,16 +1,15 @@
 {
   "latest": {
-    "version": "0.65.2",
+    "version": "0.65.3",
     "date": "December 11, 2026",
-    "title": "Discord-style voice rooms and releases on the main repo",
+    "title": "Screen sharing, auto-mute and a rounder DihSeek",
     "notes": [
-      "Voice rooms now use a Discord-style grid with large avatars, name chips, mute and LIVE badges.",
-      "Connected members appear under the voice channel with their role, mic state and live call timer.",
-      "The Voice Connected panel is back above your profile, with the channel, voice level and disconnect button.",
-      "Open the voice channel chat directly from the room with the new Chat button.",
-      "Leaving a voice room now removes you from other tabs immediately.",
-      "Releases now live in the main DihSeek repository; installed 0.65.x builds need this one manual update.",
-      "Screen sharing and listen-only mode still work in the new layout."
+      "Screen sharing now works in the desktop app as well as the browser.",
+      "Deafening now mutes your microphone automatically, just like Discord.",
+      "Role name gradients can run slow, normal or fast.",
+      "Primary buttons and active controls follow the red DihSeek logo.",
+      "Secondary text is a little brighter and corners are rounder across the app.",
+      "The official profile badges use the new illustrated artwork."
     ],
     "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
   }

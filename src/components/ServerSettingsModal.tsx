@@ -5,7 +5,7 @@ import {
   type ChangeEvent,
   type ReactNode,
 } from 'react'
-import { NAME_EFFECTS, staticGradientCss } from '../data'
+import { NAME_EFFECT_SPEEDS, NAME_EFFECTS, staticGradientCss } from '../data'
 import { isVideoSrc, prepareMedia, prepareSound, SOUND_MAX_BYTES, SOUND_MAX_SECONDS } from '../media'
 import { useMediaSrc } from '../mediaStore'
 import { useMotionClose } from '../motion'
@@ -900,6 +900,7 @@ export function ServerSettingsModal({
         to: secondary,
         animate: mode === 'animated',
         effect: roleDraft.style?.effect ?? 'slide',
+        speed: roleDraft.style?.speed ?? 'normal',
         font: roleDraft.style?.font ?? 'default',
       },
     })
@@ -2028,29 +2029,57 @@ export function ServerSettingsModal({
                 </div>
 
                 {roleStyleMode === 'animated' && (
-                  <div className="effect-row">
-                    {NAME_EFFECTS.map((effect) => (
-                      <button
-                        key={effect.id}
-                        type="button"
-                        className={`effect-choice ${roleDraft.style?.effect === effect.id ? 'is-selected' : ''}`}
-                        onClick={() =>
-                          setRoleDraft({
-                            ...roleDraft,
-                            style: roleDraft.style
-                              ? { ...roleDraft.style, effect: effect.id }
-                              : null,
-                          })
-                        }
-                      >
-                        <span className={`effect-dot effect-${effect.id}`} />
-                        <span>
-                          <strong>{effect.label}</strong>
-                          <span>{effect.hint}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    <div className="effect-row">
+                      {NAME_EFFECTS.map((effect) => (
+                        <button
+                          key={effect.id}
+                          type="button"
+                          className={`effect-choice ${roleDraft.style?.effect === effect.id ? 'is-selected' : ''}`}
+                          onClick={() =>
+                            setRoleDraft({
+                              ...roleDraft,
+                              style: roleDraft.style
+                                ? { ...roleDraft.style, effect: effect.id }
+                                : null,
+                            })
+                          }
+                        >
+                          <span className={`effect-dot effect-${effect.id}`} />
+                          <span>
+                            <strong>{effect.label}</strong>
+                            <span>{effect.hint}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="field name-speed-field">
+                      <span className="field-label">ANIMATION SPEED</span>
+                      <div className="effect-row">
+                        {NAME_EFFECT_SPEEDS.map((speed) => (
+                          <button
+                            key={speed.id}
+                            type="button"
+                            className={`effect-choice ${(roleDraft.style?.speed ?? 'normal') === speed.id ? 'is-selected' : ''}`}
+                            onClick={() =>
+                              setRoleDraft({
+                                ...roleDraft,
+                                style: roleDraft.style
+                                  ? { ...roleDraft.style, speed: speed.id }
+                                  : null,
+                              })
+                            }
+                          >
+                            <span className={`speed-dot speed-dot-${speed.id}`} />
+                            <span>
+                              <strong>{speed.label}</strong>
+                              <span>{speed.hint}</span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 <div className="settings-row">
@@ -2067,6 +2096,14 @@ export function ServerSettingsModal({
                       className={`role-style-inline-preview ${roleStyleMode === 'animated' ? 'is-animated' : ''}`}
                       style={{
                         color: roleGradientFrom,
+                        animationDuration:
+                          roleStyleMode === 'animated'
+                            ? roleDraft.style?.speed === 'slow'
+                              ? '14s'
+                              : roleDraft.style?.speed === 'fast'
+                                ? '4s'
+                                : '7s'
+                            : undefined,
                         backgroundImage: roleDraft.style
                           ? roleStyleMode === 'animated'
                             ? `linear-gradient(90deg, ${roleDraft.style.from}, ${roleDraft.style.via}, ${roleDraft.style.to}, ${roleDraft.style.from})`

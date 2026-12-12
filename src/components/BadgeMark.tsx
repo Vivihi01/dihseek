@@ -19,6 +19,7 @@ export type BadgeMarkData = {
   color: string
   glyph?: string
   logo?: string
+  image?: string
 }
 
 /**
@@ -53,6 +54,17 @@ export function BadgeMark({
   const style = {
     '--badge-color': accent,
   } as CSSProperties
+
+  if (badge.image) {
+    return (
+      <span
+        className={`badge-mark badge-mark-${size} has-image ${className}`.trim()}
+        style={style}
+      >
+        <img src={badge.image} alt="" draggable={false} />
+      </span>
+    )
+  }
 
   return (
     <span

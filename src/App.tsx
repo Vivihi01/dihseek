@@ -384,6 +384,7 @@ export default function App() {
   const voiceRequestRef = useRef(0)
   const voiceSessionRef = useRef<VoiceSession | null>(null)
   const screenStreamRef = useRef<MediaStream | null>(null)
+  const deafenMutedRef = useRef(false)
   const customFontFace = useRef<FontFace | null>(null)
   const usernameRef = useRef(profile.username)
   const gemSeedRef = useRef(false)
@@ -1161,6 +1162,7 @@ export default function App() {
       voiceStreamRef.current = null
       screenStreamRef.current?.getTracks().forEach((track) => track.stop())
       screenStreamRef.current = null
+      deafenMutedRef.current = false
       setVoiceScreenStream(null)
       setVoiceSharing(false)
       setVoiceParticipants([])
@@ -1320,6 +1322,7 @@ export default function App() {
       setVoiceRoom({ serverId: server.id, channelId: channel.id })
       setVoiceStartedAt(Date.now())
       setVoiceMicAvailable(Boolean(stream))
+      deafenMutedRef.current = false
       setMuteState((prev) => ({
         ...prev,
         muted: nextMuted,
@@ -2154,9 +2157,14 @@ export default function App() {
       track.enabled = !muted
     })
     voiceSessionRef.current?.setMuted(muted)
+    if (!muted) {
+      deafenMutedRef.current = false
+      if (muteState.deafened) voiceSessionRef.current?.setDeafened(false)
+    }
     setMuteState((prev) => ({ ...prev, muted, deafened: muted ? prev.deafened : false }))
     notify(muted ? 'Microphone muted' : 'Microphone unmuted')
   }, [
+    muteState.deafened,
     muteState.muted,
     notify,
     profile.username,
@@ -2170,11 +2178,37 @@ export default function App() {
       notify('Join a voice channel to use headphones controls.')
       return
     }
-    const deafened = !muteState.deafened
-    voiceSessionRef.current?.setDeafened(deafened)
-    setMuteState((prev) => ({ ...prev, deafened }))
-    notify(deafened ? 'Headphones muted' : 'Headphones unmuted')
-  }, [muteState.deafened, notify, voiceRoom])
+    if (!muteState.deafened) {
+      /*
+       * Discord mutes the microphone when headphones are deafened. Remember
+       * whether we did it automatically so undeafening only restores a mic
+       * the member had left open.
+       */
+      const autoMuted = !muteState.muted
+      if (autoMuted) {
+        deafenMutedRef.current = true
+        voiceStreamRef.current?.getAudioTracks().forEach((track) => {
+          track.enabled = false
+        })
+        voiceSessionRef.current?.setMuted(true)
+      }
+      voiceSessionRef.current?.setDeafened(true)
+      setMuteState((prev) => ({ ...prev, muted: autoMuted ? true : prev.muted, deafened: true }))
+      notify(autoMuted ? 'Headphones and microphone muted' : 'Headphones muted')
+      return
+    }
+    const restoreMic = deafenMutedRef.current
+    deafenMutedRef.current = false
+    voiceSessionRef.current?.setDeafened(false)
+    if (restoreMic) {
+      voiceStreamRef.current?.getAudioTracks().forEach((track) => {
+        track.enabled = true
+      })
+      voiceSessionRef.current?.setMuted(false)
+    }
+    setMuteState((prev) => ({ ...prev, muted: restoreMic ? false : prev.muted, deafened: false }))
+    notify(restoreMic ? 'Headphones and microphone unmuted' : 'Headphones unmuted')
+  }, [muteState.deafened, muteState.muted, notify, voiceRoom])
 
   const stopScreenShare = useCallback(
     (announce = true) => {

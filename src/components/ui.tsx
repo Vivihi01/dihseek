@@ -156,7 +156,8 @@ export function NameText({
   if (!style) return <span className={className}>{name}</span>
   const font = style.font ?? 'default'
   const effect = style.effect ?? 'slide'
-  const classes = `gradient-name name-effect-${effect} ${animate ? 'is-animated' : ''} ${className}`
+  const speed = style.speed ?? 'normal'
+  const classes = `gradient-name name-effect-${effect} name-speed-${speed} ${animate ? 'is-animated' : ''} ${className}`
   return (
     <span
       className={classes}

@@ -6,11 +6,19 @@ import type {
   ChatMessage,
   GlowColor,
   Member,
+  NameEffectSpeed,
   NameStyle,
   Profile,
   ProfileBackdrop,
   WallpaperPreset,
 } from './types'
+import adminBadgeArt from './assets/badges/admin.png'
+import adminPanelBadgeArt from './assets/badges/admin-panel.png'
+import communityBadgeArt from './assets/badges/community.png'
+import founderBadgeArt from './assets/badges/founder.png'
+import managerBadgeArt from './assets/badges/manager.png'
+import ogBadgeArt from './assets/badges/og.png'
+import plusBadgeArt from './assets/badges/dihseek-plus.png'
 import cs2Art from './assets/games/cs2.jpg'
 import fortniteArt from './assets/games/fortnite.jpg'
 import minecraftArt from './assets/games/minecraft.jpg'
@@ -169,7 +177,7 @@ export const DEFAULT_PROFILE: Profile = {
   twoFactorCode: '',
 }
 
-export const APP_VERSION = '0.65.2'
+export const APP_VERSION = '0.65.3'
 
 /** Local profiles kept on one device: 2 casual, up to 8 with DihSeek+. */
 export const LOCAL_ACCOUNT_LIMIT_FREE = 2
@@ -283,6 +291,16 @@ export const NAME_EFFECTS: { id: 'slide' | 'pulse' | 'glow'; label: string; hint
   { id: 'slide', label: 'Gradient slide', hint: 'Colors sweep across the name.' },
   { id: 'pulse', label: 'Pulse', hint: 'Colors gently fade and glow.' },
   { id: 'glow', label: 'Neon glow', hint: 'A soft halo around the letters.' },
+]
+
+export const NAME_EFFECT_SPEEDS: {
+  id: NameEffectSpeed
+  label: string
+  hint: string
+}[] = [
+  { id: 'slow', label: 'Slow', hint: '8.4s sweep' },
+  { id: 'normal', label: 'Normal', hint: '4.2s sweep' },
+  { id: 'fast', label: 'Fast', hint: '2.2s sweep' },
 ]
 
 export const FONT_OPTIONS: { id: string; label: string; hint: string }[] = [
@@ -804,6 +822,7 @@ export type ProfileBadge = {
   color: string
   hint: string
   logo?: string
+  image?: string
   premiumOnly?: boolean
 }
 
@@ -818,6 +837,7 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     short: 'FOUNDER',
     glyph: '♛',
     color: '#ff5c6c',
+    image: founderBadgeArt,
     hint: 'Built DihSeek from the first line',
   },
   {
@@ -826,6 +846,7 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     short: 'ADMIN',
     glyph: '⚔',
     color: '#ff6b9d',
+    image: adminBadgeArt,
     hint: 'Keeps the lights on and the tools sharp',
   },
   {
@@ -842,6 +863,7 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     short: 'COMMUNITY',
     glyph: '🌐',
     color: '#38bdf8',
+    image: communityBadgeArt,
     hint: 'Part of the wider community team',
   },
   {
@@ -858,6 +880,7 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     short: 'DIHSEEK+',
     glyph: '♛',
     color: '#a855f7',
+    image: plusBadgeArt,
     hint: 'DihSeek+ member',
     premiumOnly: true,
   },
@@ -867,6 +890,7 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     short: 'MGR',
     glyph: '🛡',
     color: '#fbbf24',
+    image: managerBadgeArt,
     hint: 'Keeps the community organised',
   },
   {
@@ -875,6 +899,7 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     short: 'OG',
     glyph: '★',
     color: '#f472b6',
+    image: ogBadgeArt,
     hint: 'Here from the very beginning',
   },
   {
@@ -891,6 +916,7 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     short: 'ADMIN',
     glyph: '⚙',
     color: '#3b82f6',
+    image: adminPanelBadgeArt,
     hint: 'Trusted with admin tools',
   },
 ]

@@ -1,4 +1,14 @@
-const { app, BrowserWindow, Menu, ipcMain, protocol, session, shell } = require('electron')
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  desktopCapturer,
+  ipcMain,
+  protocol,
+  screen,
+  session,
+  shell,
+} = require('electron')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { autoUpdater } = require('electron-updater')
@@ -238,12 +248,37 @@ app.whenReady().then(() => {
     }
   })
 
-  const allowed = new Set(['media', 'fullscreen', 'clipboard-sanitized-write'])
+  const allowed = new Set(['media', 'display-capture', 'fullscreen', 'clipboard-sanitized-write'])
   session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
     callback(allowed.has(permission))
   })
   session.defaultSession.setPermissionCheckHandler((_webContents, permission) => {
     return allowed.has(permission)
+  })
+
+  /*
+   * getDisplayMedia has no built-in picker in Electron. Without a handler the
+   * desktop app rejects every screen-share request. Share the primary display
+   * by default so the voice room behaves like the browser build.
+   */
+  session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+    try {
+      const sources = await desktopCapturer.getSources({
+        types: ['screen'],
+        thumbnailSize: { width: 0, height: 0 },
+        fetchWindowIcons: false,
+      })
+      if (!sources.length) {
+        callback(null)
+        return
+      }
+      const primaryId = String(screen.getPrimaryDisplay().id)
+      const source =
+        sources.find((entry) => entry.display_id === primaryId) ?? sources[0]
+      callback({ video: source })
+    } catch {
+      callback(null)
+    }
   })
 
   createWindow()

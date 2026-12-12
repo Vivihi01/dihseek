@@ -11,6 +11,7 @@ export type BadgeWindowItem = {
   color: string
   glyph?: string
   logo?: string
+  image?: string
   custom?: boolean
 }
 
