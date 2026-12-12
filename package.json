@@ -1,7 +1,7 @@
 {
   "name": "dihseek",
   "private": true,
-  "version": "0.64.2",
+  "version": "0.65.0",
   "description": "A local-first, Discord-style client for the browser.",
   "license": "UNLICENSED",
   "author": "Vivihi01",
@@ -15,6 +15,7 @@
     "dist:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
+    "electron-updater": "^6.6.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -54,6 +55,12 @@
           ]
         }
       ]
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Vivihi01",
+      "repo": "dihseek-releases",
+      "releaseType": "release"
     },
     "nsis": {
       "artifactName": "DihSeek-Setup-${version}.exe",

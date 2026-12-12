@@ -1,15 +1,16 @@
 {
   "latest": {
-    "version": "0.64.2",
+    "version": "0.65.0",
     "date": "December 11, 2026",
-    "title": "Channel permissions and message deletion",
+    "title": "Voice rooms, clean roles and direct updates",
     "notes": [
-      "Delete your own messages, and let staff with Manage Messages delete anyone's message in that channel.",
-      "Every text and voice channel now has its own role permission overrides.",
-      "Inherit, Allow and Deny stay separate from server role settings.",
-      "Permissions cover messages, reactions, pins, voice notes, voice rooms and events.",
-      "A centered update dialog replaces the old bottom banner, with release notes and an install link."
+      "Click a voice channel to join instantly, with a persistent connected bar and a participant grid.",
+      "Share your screen and open the voice channel chat without leaving the room.",
+      "Mute, deafen and speaking indicators now match the connected state, with a red speaking outline for you.",
+      "New servers start with a single protected Owner role. Members can add or remove their own roles while the owner role stays locked.",
+      "Deleted messages stay visible as red placeholders for members or struck-through originals for staff with Manage Messages.",
+      "Installed builds now download and install new GitHub releases directly from the update notice."
     ],
-    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
+    "downloadUrl": "https://github.com/Vivihi01/dihseek-releases/releases/latest"
   }
 }

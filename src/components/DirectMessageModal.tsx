@@ -109,12 +109,13 @@ export function DirectMessageModal({
                 const author = mine ? self : target
                 const previous = messages[index - 1]
                 const grouped = previous?.authorId === message.authorId
+                const deleted = Boolean(message.deleted)
                 return (
                   <div
                     key={message.id}
                     className={`dm-message ${mine ? 'is-mine' : 'is-theirs'} ${
                       grouped ? 'is-grouped' : ''
-                    }`}
+                    } ${deleted ? 'is-deleted' : ''}`}
                   >
                     {!grouped && (
                       <Avatar
@@ -136,8 +137,15 @@ export function DirectMessageModal({
                         </span>
                       )}
                       <div className="dm-bubble-row">
-                        <div className="dm-bubble">{renderRich(message.content, true)}</div>
-                        {mine && (
+                        {deleted ? (
+                          <div className="dm-bubble is-deleted">
+                            <Icon name="trash" size={12} />
+                            This message was deleted.
+                          </div>
+                        ) : (
+                          <div className="dm-bubble">{renderRich(message.content, true)}</div>
+                        )}
+                        {mine && !deleted && (
                           <button
                             type="button"
                             className="dm-delete"

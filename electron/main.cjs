@@ -1,9 +1,11 @@
-const { app, BrowserWindow, Menu, protocol, session, shell } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, protocol, session, shell } = require('electron')
 const fs = require('node:fs/promises')
 const path = require('node:path')
+const { autoUpdater } = require('electron-updater')
 
 const APP_ORIGIN = 'app://dihseek'
 const DIST_DIR = path.join(__dirname, '..', 'dist')
+const RELEASES_PAGE = 'https://github.com/Vivihi01/dihseek-releases/releases'
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -39,6 +41,121 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 let mainWindow = null
+let updateStatus = { state: 'idle' }
+let updaterReady = false
+
+function sendUpdateStatus(patch) {
+  updateStatus = { ...updateStatus, ...patch }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('dihseek:update-status', updateStatus)
+  }
+}
+
+function normalizeReleaseNotes(releaseNotes) {
+  const raw = Array.isArray(releaseNotes)
+    ? releaseNotes.map((entry) => entry?.note ?? '').join('\n')
+    : releaseNotes
+  if (typeof raw !== 'string') return []
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-*#\s]+/, '').trim())
+    .filter(Boolean)
+    .slice(0, 10)
+}
+
+function updateReleaseUrl(version) {
+  return version ? `${RELEASES_PAGE}/tag/v${version}` : RELEASES_PAGE
+}
+
+function setupUpdater() {
+  if (process.env.PORTABLE_EXECUTABLE_DIR) {
+    sendUpdateStatus({
+      state: 'disabled',
+      portable: true,
+      message: 'Portable builds are updated by downloading the newest installer.',
+    })
+    return
+  }
+  if (!app.isPackaged) {
+    sendUpdateStatus({
+      state: 'disabled',
+      message: 'Updates are checked in installed builds.',
+    })
+    return
+  }
+
+  updaterReady = true
+  autoUpdater.autoDownload = false
+  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.allowPrerelease = false
+
+  autoUpdater.on('checking-for-update', () => {
+    sendUpdateStatus({ state: 'checking' })
+  })
+  autoUpdater.on('update-available', (info) => {
+    sendUpdateStatus({
+      state: 'update-available',
+      version: info.version,
+      releaseName: info.releaseName || 'DihSeek update',
+      releaseNotes: normalizeReleaseNotes(info.releaseNotes),
+      releaseUrl: updateReleaseUrl(info.version),
+      message: undefined,
+    })
+  })
+  autoUpdater.on('update-not-available', () => {
+    sendUpdateStatus({ state: 'update-not-available' })
+  })
+  autoUpdater.on('download-progress', (progress) => {
+    sendUpdateStatus({
+      state: 'downloading',
+      percent: Math.max(0, Math.min(100, Math.round(progress.percent || 0))),
+    })
+  })
+  autoUpdater.on('update-downloaded', (info) => {
+    sendUpdateStatus({
+      state: 'update-downloaded',
+      version: info.version,
+      percent: 100,
+      releaseUrl: updateReleaseUrl(info.version),
+    })
+  })
+  autoUpdater.on('error', (error) => {
+    sendUpdateStatus({
+      state: 'error',
+      message: error?.message || 'The update could not be downloaded.',
+    })
+  })
+}
+
+ipcMain.handle('dihseek:update-check', async () => {
+  if (!updaterReady) return
+  sendUpdateStatus({ state: 'checking' })
+  try {
+    await autoUpdater.checkForUpdates()
+  } catch (error) {
+    sendUpdateStatus({
+      state: 'error',
+      message: error?.message || 'Could not check for updates.',
+    })
+  }
+})
+
+ipcMain.handle('dihseek:update-download', async () => {
+  if (!updaterReady) return
+  try {
+    await autoUpdater.downloadUpdate()
+  } catch (error) {
+    sendUpdateStatus({
+      state: 'error',
+      message: error?.message || 'The update could not be downloaded.',
+    })
+  }
+})
+
+ipcMain.handle('dihseek:update-install', () => {
+  if (!updaterReady) return
+  autoUpdater.quitAndInstall(false, true)
+})
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -113,6 +230,7 @@ app.whenReady().then(() => {
   })
 
   createWindow()
+  setupUpdater()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

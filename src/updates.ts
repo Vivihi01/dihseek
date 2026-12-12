@@ -11,6 +11,34 @@ export type UpdateRelease = {
 
 export const RELEASES_URL = 'https://github.com/Vivihi01/dihseek/releases'
 
+/**
+ * Installed clients cannot read a private source repository. Release binaries
+ * are published to a public companion repository so the updater can fetch them
+ * without a GitHub token.
+ */
+export const PUBLIC_RELEASES_REPO = 'Vivihi01/dihseek-releases'
+export const PUBLIC_RELEASES_URL = `https://github.com/${PUBLIC_RELEASES_REPO}/releases`
+export const PUBLIC_RELEASES_API = `https://api.github.com/repos/${PUBLIC_RELEASES_REPO}/releases/latest`
+
+export type DesktopUpdateState = {
+  state:
+    | 'idle'
+    | 'checking'
+    | 'update-available'
+    | 'update-not-available'
+    | 'downloading'
+    | 'update-downloaded'
+    | 'error'
+    | 'disabled'
+  version?: string
+  percent?: number
+  message?: string
+  releaseName?: string
+  releaseNotes?: string[]
+  releaseUrl?: string
+  portable?: boolean
+}
+
 /** Community invite shown in the update dialog. Set this when the server is live. */
 export const DISCORD_INVITE_URL = ''
 
@@ -91,6 +119,82 @@ function normalizeRelease(value: unknown): UpdateRelease | null {
  * VITE_UPDATE_MANIFEST_URL (or the localStorage key above) at a hosted JSON file
  * to announce future versions without rebuilding the installed app.
  */
+function notesFromBody(body: unknown): string[] {
+  if (typeof body !== 'string') return []
+  return body
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-*#\s]+/, '').trim())
+    .filter(Boolean)
+    .slice(0, 10)
+}
+
+/**
+ * Reads the newest public release from GitHub. This is the web fallback and
+ * also keeps the notice useful when the desktop updater is unavailable.
+ */
+export async function fetchLatestGitHubRelease(): Promise<UpdateRelease | null> {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 8000)
+  try {
+    const response = await fetch(PUBLIC_RELEASES_API, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+    if (!response.ok) return null
+    const payload = (await response.json()) as {
+      tag_name?: unknown
+      name?: unknown
+      body?: unknown
+      published_at?: unknown
+      html_url?: unknown
+      assets?: Array<{ name?: unknown; browser_download_url?: unknown }>
+    }
+    const version =
+      typeof payload.tag_name === 'string'
+        ? payload.tag_name.trim().replace(/^v/i, '')
+        : ''
+    if (!/^\d+(\.\d+){0,2}$/.test(version)) return null
+    const setup = Array.isArray(payload.assets)
+      ? payload.assets.find(
+          (asset) =>
+            typeof asset.browser_download_url === 'string' &&
+            /setup.*\.exe$/i.test(String(asset.name ?? '')),
+        )
+      : undefined
+    const published =
+      typeof payload.published_at === 'string' ? new Date(payload.published_at) : null
+    const release: UpdateRelease = {
+      version,
+      title: typeof payload.name === 'string' ? payload.name : 'DihSeek update',
+      date:
+        published && !Number.isNaN(published.getTime())
+          ? published.toLocaleDateString('en-US', {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+            })
+          : '',
+      notes: notesFromBody(payload.body),
+      downloadUrl:
+        (typeof setup?.browser_download_url === 'string'
+          ? setup.browser_download_url
+          : '') ||
+        (typeof payload.html_url === 'string' ? payload.html_url : PUBLIC_RELEASES_URL),
+    }
+    if (updatePreviewRequested()) {
+      const base =
+        compareVersions(release.version, APP_VERSION) > 0 ? release.version : APP_VERSION
+      return { ...release, version: nextPreviewVersion(base), preview: true }
+    }
+    return release
+  } catch {
+    return null
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
 export async function fetchUpdateRelease(): Promise<UpdateRelease | null> {
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 6000)

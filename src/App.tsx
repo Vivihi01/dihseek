@@ -32,6 +32,7 @@ import type {
   Server,
   SignInResult,
   ViewId,
+  VoiceParticipant,
 } from './types'
 import { TitleBar, TopBar } from './components/TopBar'
 import { ServerRail } from './components/ServerRail'
@@ -47,7 +48,9 @@ import { ServerHubModal, type ServerHubTab } from './components/ServerHubModal'
 import { ServerSettingsModal } from './components/ServerSettingsModal'
 import { RewardsModal, type RewardsTab } from './components/RewardsModal'
 import { LoginScreen } from './components/LoginScreen'
-import { UpdateDialog } from './components/UpdateDialog'
+import { UpdateNotice } from './components/UpdateNotice'
+import { VoiceDock } from './components/VoiceDock'
+import { VoiceSession } from './voice'
 import { FriendsView, TeammatesView } from './components/Views'
 import { Wallpaper } from './components/Wallpaper'
 import { Snowfall } from './components/Snowfall'
@@ -71,7 +74,9 @@ import { hashPassword } from './security'
 import {
   UPDATE_DISMISSED_KEY,
   compareVersions,
+  fetchLatestGitHubRelease,
   fetchUpdateRelease,
+  type DesktopUpdateState,
   type UpdateRelease,
 } from './updates'
 import {
@@ -88,6 +93,7 @@ import {
   joinServerByCode,
   leaveServer,
   memberOf,
+  removeLegacyGeneratedRoles,
   removeUserFromServers,
   serverChannelList,
   serverRolesFor,
@@ -353,7 +359,7 @@ export default function App() {
   const [rewardsTab, setRewardsTab] = useState<RewardsTab>('Advent Calendar')
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([])
   const [updateRelease, setUpdateRelease] = useState<UpdateRelease | null>(null)
-  const [updateSnoozed, setUpdateSnoozed] = useState(false)
+  const [desktopUpdate, setDesktopUpdate] = useState<DesktopUpdateState | null>(null)
   const [dismissedUpdates, setDismissedUpdates] = usePersistentState<string[]>(
     UPDATE_DISMISSED_KEY,
     [],
@@ -363,6 +369,10 @@ export default function App() {
   const [voiceConnecting, setVoiceConnecting] = useState(false)
   const [voiceMicAvailable, setVoiceMicAvailable] = useState(false)
   const [voiceLevel, setVoiceLevel] = useState(0)
+  const [voiceParticipants, setVoiceParticipants] = useState<VoiceParticipant[]>([])
+  const [voiceSharing, setVoiceSharing] = useState(false)
+  const [voiceScreenStream, setVoiceScreenStream] = useState<MediaStream | null>(null)
+  const [voiceChatOpen, setVoiceChatOpen] = useState(false)
   const [manualEnergy, setManualEnergy] = useState(false)
   const [autoEnergy, setAutoEnergy] = useState(false)
 
@@ -372,6 +382,8 @@ export default function App() {
   const voiceContextRef = useRef<AudioContext | null>(null)
   const voiceLevelTimer = useRef<number | null>(null)
   const voiceRequestRef = useRef(0)
+  const voiceSessionRef = useRef<VoiceSession | null>(null)
+  const screenStreamRef = useRef<MediaStream | null>(null)
   const customFontFace = useRef<FontFace | null>(null)
   const usernameRef = useRef(profile.username)
   const gemSeedRef = useRef(false)
@@ -404,17 +416,54 @@ export default function App() {
   }, [])
 
   /*
-   * Check the local update manifest once per launch. The banner stays out of
-   * the way until a release is readable, so a failed or missing manifest never
+   * Installed builds use the Electron updater, which can download and install
+   * without leaving the app. Browser builds read the public GitHub release and
+   * link to the installer. Both paths fail silently so a network hiccup never
    * interrupts normal use.
    */
   useEffect(() => {
     let cancelled = false
-    void fetchUpdateRelease().then((release) => {
+    const desktop = window.dihseekDesktop?.updates
+    const accept = (release: UpdateRelease | null) => {
       if (cancelled || !release) return
-      if (compareVersions(release.version, APP_VERSION) < 0) return
+      if (compareVersions(release.version, APP_VERSION) <= 0) return
       setUpdateRelease(release)
-    })
+    }
+    const fallback = () => {
+      void fetchLatestGitHubRelease()
+        .then((release) => {
+          if (release) accept(release)
+          else void fetchUpdateRelease().then(accept)
+        })
+        .catch(() => {
+          void fetchUpdateRelease().then(accept)
+        })
+    }
+    if (desktop) {
+      const unsubscribe = desktop.onStatus((status) => {
+        if (cancelled) return
+        setDesktopUpdate(status)
+        if (
+          (status.state === 'update-available' || status.state === 'update-downloaded') &&
+          status.version
+        ) {
+          accept({
+            version: status.version.replace(/^v/i, ''),
+            title: status.releaseName || 'DihSeek update',
+            date: '',
+            notes: status.releaseNotes ?? [],
+            downloadUrl: status.releaseUrl || '',
+          })
+        }
+        if (status.state === 'disabled') fallback()
+      })
+      void desktop.check()
+      return () => {
+        cancelled = true
+        unsubscribe()
+      }
+    }
+    fallback()
     return () => {
       cancelled = true
     }
@@ -1106,8 +1155,15 @@ export default function App() {
         window.clearInterval(voiceLevelTimer.current)
         voiceLevelTimer.current = null
       }
+      voiceSessionRef.current?.stop()
+      voiceSessionRef.current = null
       voiceStreamRef.current?.getAudioTracks().forEach((track) => track.stop())
       voiceStreamRef.current = null
+      screenStreamRef.current?.getTracks().forEach((track) => track.stop())
+      screenStreamRef.current = null
+      setVoiceScreenStream(null)
+      setVoiceSharing(false)
+      setVoiceParticipants([])
       const context = voiceContextRef.current
       voiceContextRef.current = null
       if (context) void context.close().catch(() => undefined)
@@ -1208,10 +1264,12 @@ export default function App() {
         return
       }
 
+      const nextMuted = !stream || !canSpeak ? true : muteState.muted
+
       if (stream) {
         voiceStreamRef.current = stream
         stream.getAudioTracks().forEach((track) => {
-          track.enabled = canSpeak && !muteState.muted
+          track.enabled = canSpeak && !nextMuted
           track.onended = () => {
             if (voiceRequestRef.current !== requestId) return
             stopVoiceRoom(false)
@@ -1231,21 +1289,42 @@ export default function App() {
             analyser.getByteFrequencyData(data)
             let sum = 0
             for (const value of data) sum += value
-            setVoiceLevel(Math.min(100, Math.round((sum / data.length / 110) * 100)))
+            const level = Math.min(100, Math.round((sum / data.length / 110) * 100))
+            setVoiceLevel(level)
+            voiceSessionRef.current?.setSpeaking(level >= 14 && !nextMuted)
           }, 100)
         } catch {
           /* The level meter is optional; voice chat still works without it. */
         }
       }
 
+      const session = new VoiceSession({
+        roomKey: `${server.id}:${channel.id}`,
+        identity: {
+          username: profile.username,
+          name: selfMember?.name ?? profile.displayName,
+          avatar: profile.avatar || undefined,
+          avatarFrame: profile.avatarFrame,
+          hue: selfMember?.hue ?? 210,
+        },
+        micStream: stream,
+        muted: nextMuted,
+        deafened: false,
+        onParticipants: setVoiceParticipants,
+        onError: notify,
+      })
+      voiceSessionRef.current = session
+      session.start()
+
       setVoiceRoom({ serverId: server.id, channelId: channel.id })
       setVoiceMicAvailable(Boolean(stream))
       setMuteState((prev) => ({
         ...prev,
-        muted: !stream || !canSpeak ? true : prev.muted,
+        muted: nextMuted,
         deafened: false,
       }))
       setVoiceConnecting(false)
+      setVoiceChatOpen(false)
 
       if (micIssue) {
         const reason =
@@ -1275,7 +1354,8 @@ export default function App() {
       activeServer,
       muteState.muted,
       notify,
-      profile.username,
+      profile,
+      selfMember,
       servers,
       settings.voice,
       stopVoiceRoom,
@@ -1287,7 +1367,11 @@ export default function App() {
   useEffect(() => {
     return () => {
       if (voiceLevelTimer.current !== null) window.clearInterval(voiceLevelTimer.current)
+      voiceSessionRef.current?.stop()
+      voiceSessionRef.current = null
       voiceStreamRef.current?.getAudioTracks().forEach((track) => track.stop())
+      screenStreamRef.current?.getTracks().forEach((track) => track.stop())
+      screenStreamRef.current = null
       if (voiceContextRef.current) void voiceContextRef.current.close().catch(() => undefined)
     }
   }, [])
@@ -1453,7 +1537,18 @@ export default function App() {
     }
     setMessagesByChannel((prev) => ({
       ...prev,
-      [dmThreadId]: (prev[dmThreadId] ?? []).filter((entry) => entry.id !== messageId),
+      [dmThreadId]: (prev[dmThreadId] ?? []).map((entry) =>
+        entry.id === messageId
+          ? {
+              ...entry,
+              deleted: true,
+              deletedAt: new Date().toISOString(),
+              deletedBy: profile.username,
+              reactions: undefined,
+              pinned: false,
+            }
+          : entry,
+      ),
     }))
     notify('Message deleted')
   }
@@ -1466,6 +1561,15 @@ export default function App() {
       return next === prev ? prev : next
     })
   }, [signedIn, profile.username, setServers])
+
+  /* Strip the generated ADMIN/MEMBER roles older builds added to new servers. */
+  useEffect(() => {
+    if (!signedIn) return
+    setServers((prev) => {
+      const next = removeLegacyGeneratedRoles(prev)
+      return next === prev ? prev : next
+    })
+  }, [signedIn, setServers])
 
   useEffect(() => {
     setChannelSettingsId(null)
@@ -1741,6 +1845,22 @@ export default function App() {
       if (base.channels.includes(channel.id)) return base
       return { ...base, channels: [...base.channels, channel.id] }
     })
+    if (channel.kind === 'voice') void joinVoiceRoom(channel)
+  }
+
+  const openVoiceChat = () => {
+    if (!voiceRoom) return
+    const server = servers[voiceRoom.serverId]
+    const channel = server ? findChannel(server, voiceRoom.channelId) : undefined
+    if (!server || !channel) return
+    setActiveServerId(server.id)
+    setActiveChannel(channel)
+    setView('community')
+    setPopoutId(null)
+    setPopoutAccount(null)
+    setVoiceChatOpen((prev) =>
+      activeServerId === server.id && currentChannel.id === channel.id ? !prev : true,
+    )
   }
 
   const selectServer = (serverId: string) => {
@@ -1856,7 +1976,6 @@ export default function App() {
     view === 'community' &&
     roleEditorTarget &&
     popoutServerMember &&
-    roleEditorTarget !== profile.username &&
     canManageServer(activeServer, profile.username)
       ? {
           serverName: activeServer.name,
@@ -1948,8 +2067,17 @@ export default function App() {
     }
     setMessagesByChannel((prev) => ({
       ...prev,
-      [currentChannel.id]: (prev[currentChannel.id] ?? []).filter(
-        (entry) => entry.id !== messageId,
+      [currentChannel.id]: (prev[currentChannel.id] ?? []).map((entry) =>
+        entry.id === messageId
+          ? {
+              ...entry,
+              deleted: true,
+              deletedAt: new Date().toISOString(),
+              deletedBy: profile.username,
+              reactions: undefined,
+              pinned: false,
+            }
+          : entry,
       ),
     }))
     notify('Message deleted')
@@ -2023,6 +2151,7 @@ export default function App() {
     voiceStreamRef.current?.getAudioTracks().forEach((track) => {
       track.enabled = !muted
     })
+    voiceSessionRef.current?.setMuted(muted)
     setMuteState((prev) => ({ ...prev, muted, deafened: muted ? prev.deafened : false }))
     notify(muted ? 'Microphone muted' : 'Microphone unmuted')
   }, [
@@ -2040,9 +2169,82 @@ export default function App() {
       return
     }
     const deafened = !muteState.deafened
+    voiceSessionRef.current?.setDeafened(deafened)
     setMuteState((prev) => ({ ...prev, deafened }))
     notify(deafened ? 'Headphones muted' : 'Headphones unmuted')
   }, [muteState.deafened, notify, voiceRoom])
+
+  const stopScreenShare = useCallback(
+    (announce = true) => {
+      const stream = screenStreamRef.current
+      screenStreamRef.current = null
+      if (stream) {
+        stream.getTracks().forEach((track) => {
+          track.onended = null
+          track.stop()
+        })
+      }
+      setVoiceScreenStream(null)
+      setVoiceSharing(false)
+      voiceSessionRef.current?.setScreenStream(null)
+      if (announce && stream) notify('Screen share stopped')
+    },
+    [notify],
+  )
+
+  const toggleScreenShare = useCallback(async () => {
+    if (!voiceRoom || !voiceChannel || !voiceServer) {
+      notify('Join a voice channel to share your screen.')
+      return
+    }
+    if (screenStreamRef.current) {
+      stopScreenShare()
+      return
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      notify('Screen sharing is not available in this browser.')
+      return
+    }
+    if (!channelPermission(voiceServer, voiceChannel, profile.username, 'video')) {
+      notify('Your role cannot share video in this voice channel.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      })
+      const track = stream.getVideoTracks()[0]
+      if (!track) {
+        stream.getTracks().forEach((item) => item.stop())
+        notify('No screen was selected.')
+        return
+      }
+      screenStreamRef.current = stream
+      setVoiceScreenStream(stream)
+      setVoiceSharing(true)
+      voiceSessionRef.current?.setScreenStream(stream)
+      track.onended = () => {
+        if (screenStreamRef.current !== stream) return
+        stopScreenShare(false)
+        notify('Screen share stopped')
+      }
+      notify('Screen share started')
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        notify('Screen share canceled.')
+      } else {
+        notify('Screen sharing could not start.')
+      }
+    }
+  }, [
+    notify,
+    profile.username,
+    stopScreenShare,
+    voiceChannel,
+    voiceRoom,
+    voiceServer,
+  ])
 
   const saveVoiceClip = useCallback(async () => {
     if (recorderRef.current?.state === 'recording') {
@@ -2143,7 +2345,7 @@ export default function App() {
     return () => window.clearInterval(timer)
   }, [signedIn, setActivity])
 
-  const dismissUpdateDialog = () => {
+  const dismissUpdateNotice = () => {
     if (!updateRelease) return
     if (updateRelease.preview) {
       setUpdateRelease(null)
@@ -2154,15 +2356,18 @@ export default function App() {
     )
   }
 
-  const updateDialog =
-    updateRelease &&
-    !updateSnoozed &&
-    !dismissedUpdates.includes(updateRelease.version) ? (
-      <UpdateDialog
+  const updateBridge = window.dihseekDesktop?.updates
+
+  const updateNotice =
+    updateRelease && !dismissedUpdates.includes(updateRelease.version) ? (
+      <UpdateNotice
         release={updateRelease}
-        newer={compareVersions(updateRelease.version, APP_VERSION) > 0}
-        onSnooze={() => setUpdateSnoozed(true)}
-        onDismiss={dismissUpdateDialog}
+        status={desktopUpdate}
+        desktop={Boolean(updateBridge) && desktopUpdate?.state !== 'disabled'}
+        raised={Boolean(voiceRoom)}
+        onDownload={() => void updateBridge?.download()}
+        onInstall={() => void updateBridge?.install()}
+        onDismiss={dismissUpdateNotice}
       />
     ) : null
 
@@ -2262,9 +2467,6 @@ export default function App() {
                 onToggleDeafen={toggleDeafen}
                 voiceChannel={voiceChannel}
                 voiceServerId={voiceServer?.id}
-                voiceServerName={voiceServer?.name}
-                voiceLevel={voiceLevel}
-                onLeaveVoice={() => stopVoiceRoom()}
                 canManage={canManageServer(activeServer, profile.username)}
                 onOpenChannelSettings={(channel) => setChannelSettingsId(channel.id)}
               />
@@ -2299,9 +2501,22 @@ export default function App() {
                   voiceMicAvailable={voiceMicAvailable}
                   voiceConnecting={voiceConnecting}
                   voiceLevel={voiceLevel}
+                  voiceDeafened={muteState.deafened}
+                  voiceParticipants={voiceParticipants}
+                  voiceSharing={voiceSharing}
+                  voiceChatOpen={voiceChatOpen}
                   onJoinVoice={() => void joinVoiceRoom(currentChannel)}
                   onLeaveVoice={() => stopVoiceRoom()}
                   onToggleVoiceMute={toggleMute}
+                  onToggleVoiceDeafen={toggleDeafen}
+                  onToggleVoiceScreenShare={() => void toggleScreenShare()}
+                  onToggleVoiceChat={() => setVoiceChatOpen((prev) => !prev)}
+                  canShareScreen={channelPermission(
+                    activeServer,
+                    currentChannel,
+                    profile.username,
+                    'video',
+                  )}
                   channels={visibleServerChannels}
                   onNavigateChannel={selectChannel}
                   serverRoles={activeServer.roles}
@@ -2324,7 +2539,8 @@ export default function App() {
                   </span>
                 </div>
               )}
-              {membersOpen && (
+              {membersOpen &&
+                !(currentChannel.kind === 'voice' && voiceChatOpen) && (
                 <MemberList
                   members={members}
                   roles={activeServer.roles}
@@ -2364,6 +2580,31 @@ export default function App() {
             />
           )}
         </div>
+
+        {voiceRoom && voiceChannel && voiceServer && (
+          <VoiceDock
+            serverName={voiceServer.name}
+            channelLabel={voiceChannel.label}
+            participants={voiceParticipants}
+            muted={muteState.muted}
+            deafened={muteState.deafened}
+            level={voiceLevel}
+            sharing={voiceSharing}
+            chatOpen={voiceChatOpen && activeCallChannel?.id === currentChannel.id}
+            canShare={channelPermission(
+              voiceServer,
+              voiceChannel,
+              profile.username,
+              'video',
+            )}
+            screenShareSupported={Boolean(navigator.mediaDevices?.getDisplayMedia)}
+            onToggleMute={toggleMute}
+            onToggleDeafen={toggleDeafen}
+            onToggleShare={() => void toggleScreenShare()}
+            onToggleChat={openVoiceChat}
+            onLeave={() => stopVoiceRoom()}
+          />
+        )}
       </div>
 
       {popoutMember && (
@@ -2551,7 +2792,7 @@ export default function App() {
         </div>
       )}
 
-      {updateDialog}
+      {updateNotice}
 
       <div className="toast-stack" aria-live="polite">
         {toasts.map((toast) => (

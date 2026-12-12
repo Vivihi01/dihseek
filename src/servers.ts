@@ -298,26 +298,6 @@ export function createServer(input: CreateServerInput): Server {
     manage: true,
     owner: true,
   }
-  const adminRole: ServerRole = {
-    id: `${id}-admin`,
-    name: 'ADMIN',
-    color: '#7dd3fc',
-    style: null,
-    hoist: true,
-    mentionable: false,
-    mentionAccess: 'nobody',
-    manage: true,
-  }
-  const memberRole: ServerRole = {
-    id: `${id}-member`,
-    name: 'MEMBER',
-    color: '#ffffff',
-    style: null,
-    hoist: false,
-    mentionable: true,
-    mentionAccess: 'everyone',
-    default: true,
-  }
   return {
     id,
     name: input.name.trim(),
@@ -331,11 +311,11 @@ export function createServer(input: CreateServerInput): Server {
     inviteCode: makeInviteCode(),
     profileTag: { enabled: input.showBadge, label: tag, glyph: serverGlyph, color: accent },
     categories: makeServerCategories(input.template, id),
-    roles: [ownerRole, adminRole, memberRole],
+    roles: [ownerRole],
     members: [
       {
         username: input.ownerUsername,
-        roleIds: [ownerRole.id, adminRole.id],
+        roleIds: [ownerRole.id],
         joinedAt: nowLabel(),
       },
     ],
@@ -344,12 +324,46 @@ export function createServer(input: CreateServerInput): Server {
   }
 }
 
+/**
+ * Early builds added a generated ADMIN and MEMBER role to every new server and
+ * assigned both the owner and admin roles to the creator. Those roles were not
+ * chosen by anyone and made role chips look like preview data. Remove only the
+ * exact generated roles, leaving any custom role the owner created untouched.
+ */
+export function removeLegacyGeneratedRoles(
+  servers: Record<string, Server>,
+): Record<string, Server> {
+  let changed = false
+  const next: Record<string, Server> = { ...servers }
+  for (const [id, server] of Object.entries(servers)) {
+    if (server.builtin) continue
+    const ownerRole = server.roles.find((role) => role.owner && role.id === `${id}-owner`)
+    if (!ownerRole) continue
+    const generated = server.roles.filter(
+      (role) =>
+        (role.id === `${id}-admin` && role.name === 'ADMIN') ||
+        (role.id === `${id}-member` && role.name === 'MEMBER'),
+    )
+    if (generated.length === 0) continue
+    const removed = new Set(generated.map((role) => role.id))
+    const roles = server.roles.filter((role) => !removed.has(role.id))
+    const members = server.members.map((member) =>
+      member.roleIds.some((roleId) => removed.has(roleId))
+        ? { ...member, roleIds: member.roleIds.filter((roleId) => !removed.has(roleId)) }
+        : member,
+    )
+    next[id] = { ...server, roles, members }
+    changed = true
+  }
+  return changed ? next : servers
+}
+
 export function ownerRoleOf(server: Server): ServerRole | undefined {
   return server.roles.find((role) => role.owner)
 }
 
 export function defaultRoleOf(server: Server): ServerRole | undefined {
-  return server.roles.find((role) => role.default) ?? server.roles[server.roles.length - 1]
+  return server.roles.find((role) => role.default)
 }
 
 export function serverChannelList(server: Server): Channel[] {
@@ -836,10 +850,9 @@ function withMember(server: Server, member: ServerMember): Server {
 export function addMember(server: Server, username: string, roleId?: string): Server {
   if (memberOf(server, username)) return server
   const role = (roleId ? roleOfId(server, roleId) : defaultRoleOf(server)) ?? defaultRoleOf(server)
-  if (!role) return server
   return withMember(server, {
     username,
-    roleIds: [role.id],
+    roleIds: role ? [role.id] : [],
     joinedAt: nowLabel(),
   })
 }

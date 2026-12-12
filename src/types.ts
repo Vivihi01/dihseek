@@ -433,6 +433,21 @@ export type Reaction = {
   mine?: boolean
 }
 
+export type VoiceParticipant = {
+  peerId: string
+  username: string
+  name: string
+  avatar?: string
+  avatarFrame?: AvatarFrameId
+  hue: number
+  muted: boolean
+  deafened: boolean
+  speaking: boolean
+  sharing: boolean
+  isSelf?: boolean
+  screenStream?: MediaStream | null
+}
+
 export type ChatMessage = {
   id: string
   authorId: string
@@ -442,6 +457,10 @@ export type ChatMessage = {
   reactions?: Reaction[]
   sticker?: string
   pinned?: boolean
+  /** Deleted messages stay in storage so staff can still review the original. */
+  deleted?: boolean
+  deletedAt?: string
+  deletedBy?: string
 }
 
 export type ViewId = 'community' | 'friends' | 'teammates'

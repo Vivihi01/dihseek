@@ -66,9 +66,6 @@ export function ChannelSidebar({
   onToggleDeafen,
   voiceChannel,
   voiceServerId,
-  voiceServerName,
-  voiceLevel = 0,
-  onLeaveVoice,
   canManage = false,
   onOpenChannelSettings,
 }: {
@@ -84,9 +81,6 @@ export function ChannelSidebar({
   onToggleDeafen?: () => void
   voiceChannel?: Channel
   voiceServerId?: string
-  voiceServerName?: string
-  voiceLevel?: number
-  onLeaveVoice?: () => void
   canManage?: boolean
   onOpenChannelSettings?: (channel: Channel) => void
 }) {
@@ -254,39 +248,6 @@ export function ChannelSidebar({
           )
         })}
       </div>
-
-      {voiceChannel && (
-        <div className="voice-call-card">
-          <div className="voice-call-top">
-            <span className="voice-call-indicator" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-            <div className="voice-call-copy">
-              <span className="voice-call-eyebrow">VOICE CONNECTED</span>
-              <strong>{voiceChannel.label}</strong>
-              <span>{voiceServerName ?? server.name}</span>
-            </div>
-            <button
-              type="button"
-              className="voice-call-leave"
-              onClick={onLeaveVoice}
-              title="Disconnect voice chat"
-              aria-label="Disconnect voice chat"
-            >
-              <Icon name="logout" size={14} />
-            </button>
-          </div>
-          <div className="voice-call-level" aria-hidden="true">
-            <span
-              style={{
-                width: `${muted ? 0 : Math.max(4, voiceLevel)}%`,
-              }}
-            />
-          </div>
-        </div>
-      )}
 
       <div className="channel-user">
         <span className="channel-user-avatar">

@@ -275,7 +275,6 @@ export function ProfileCard({
                         {role.name}
                       </span>
                     )}
-                    <span className="role-chip-source">{serverTag}</span>
                   </span>
                 ))
               ) : (
