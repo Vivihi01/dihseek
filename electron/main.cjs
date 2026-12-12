@@ -128,7 +128,10 @@ function setupUpdater() {
 }
 
 ipcMain.handle('dihseek:update-check', async () => {
-  if (!updaterReady) return
+  if (!updaterReady) {
+    sendUpdateStatus(updateStatus)
+    return
+  }
   sendUpdateStatus({ state: 'checking' })
   try {
     await autoUpdater.checkForUpdates()

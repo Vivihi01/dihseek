@@ -61,11 +61,11 @@ npm run desktop    # build and launch the desktop shell
 npm run dist:win   # produce the installer and portable exe in release/
 ```
 
-The Windows builds are published on the [Releases](https://github.com/Vivihi01/dihseek/releases) page. They are unsigned, so Windows SmartScreen may ask you to confirm before running them. The desktop app stores its data separately from the browser version.
+The Windows builds are published on the [Releases](https://github.com/Vivihi01/dihseek-releases/releases) page. Installed builds check that page for new versions and can download and install them directly. Version 0.64.2 and earlier need one manual install of 0.65.0; later releases update from inside the app. They are unsigned, so Windows SmartScreen may ask you to confirm before running them. The desktop app stores its data separately from the browser version.
 
 ## Update notices
 
-On launch after sign-in, the app reads `updates.json` next to the app entry point. If the manifest lists a newer version, a centered dialog shows the version, the release notes, an install link and a Discord chip. If it lists the installed version, the dialog is a one-time "What's new in DihSeek" note. The close button and the primary action mark that version as seen; "Remind me later", Escape or clicking outside hides it until the next launch. A missing or unreachable manifest is ignored, so the app always starts normally.
+On launch after sign-in, the app checks the public release repository. Installed Windows builds download a newer release in the background and install it from the notice, while portable and browser builds link to the release download. The notice stays compact so it does not cover chat. A bundled `updates.json` manifest remains the offline fallback: if the manifest lists a newer version, the notice shows its version, release notes, and install link. A missing or unreachable feed is ignored, so the app always starts normally.
 
 The bundled manifest describes the build it ships with. To announce future releases to already-installed builds, host the same JSON somewhere public and set `VITE_UPDATE_MANIFEST_URL` when building, or store it in `localStorage` under `dihseek.updates.manifestUrl.v1`. The manifest shape is:
 
@@ -76,12 +76,12 @@ The bundled manifest describes the build it ships with. To announce future relea
     "date": "Month DD, YYYY",
     "title": "Short release title",
     "notes": ["One change per line"],
-    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
+    "downloadUrl": "https://github.com/Vivihi01/dihseek-releases/releases/latest"
   }
 }
 ```
 
-Dismissed versions are remembered locally in `dihseek.updates.dismissed.v1`. In development, open `?updatePreview=1` to preview the "new version available" dialog. Set `DISCORD_INVITE_URL` in `src/updates.ts` to make the dialog's Discord chip a live link. The manifest request is the only optional network call and never includes account data.
+Dismissed versions are remembered locally in `dihseek.updates.dismissed.v1`. In development, open `?updatePreview=1` to preview the "new version available" notice. Set `DISCORD_INVITE_URL` in `src/updates.ts` to make the notice's Discord chip a live link. The update check is the only optional network call and never includes account data.
 
 ## How your data works
 
