@@ -666,52 +666,27 @@ function VoiceTile({
           name={participant.name}
           hue={participant.hue}
           src={participant.avatar}
-          size={58}
+          size={80}
           isSelf={participant.isSelf}
           frame={participant.avatarFrame}
         />
         {speaking && <span className="voice-tile-speaking-ring" aria-hidden="true" />}
       </span>
-      <span className="voice-tile-copy">
-        <strong>
-          {participant.name}
-          {participant.isSelf && <em>You</em>}
-        </strong>
-        <span>
-          {participant.sharing
-            ? 'Sharing screen'
-            : participant.deafened && participant.muted
-              ? 'Muted · deafened'
-              : participant.deafened
-                ? 'Deafened'
-                : participant.muted
-                  ? 'Muted'
-                  : participant.isSelf
-                    ? 'Live'
-                    : 'Connected'}
-        </span>
-      </span>
-      <span className="voice-tile-badges">
-        {participant.muted && (
-          <span title="Microphone muted" aria-label="Microphone muted">
-            <Icon name="micOff" size={13} />
-          </span>
-        )}
+      <span className="voice-tile-label">
+        <span className="voice-tile-name">{participant.name}</span>
+        {participant.isSelf && <span className="voice-tile-you">You</span>}
         {participant.deafened && (
-          <span title="Headphones muted" aria-label="Headphones muted">
+          <span className="voice-tile-muted" title="Headphones muted" aria-label="Headphones muted">
             <Icon name="headphonesOff" size={13} />
           </span>
         )}
+        {participant.muted && (
+          <span className="voice-tile-muted" title="Microphone muted" aria-label="Microphone muted">
+            <Icon name="micOff" size={13} />
+          </span>
+        )}
       </span>
-      {participant.isSelf && (
-        <span className="voice-tile-level" aria-hidden="true">
-          <span
-            style={{
-              width: `${participant.muted ? 0 : Math.max(3, level)}%`,
-            }}
-          />
-        </span>
-      )}
+      {participant.sharing && <span className="voice-tile-live">LIVE</span>}
     </div>
   )
 }
@@ -771,53 +746,114 @@ function VoiceStage({
       aria-label={`Voice chat ${channel.label}`}
     >
       <header className="voice-stage-head">
-        <div className="voice-stage-copy">
-          <span className="voice-stage-eyebrow">VOICE CHANNEL</span>
-          <h2>
-            {channel.label}
-            {connected && (
-              <span className="voice-stage-count">
-                {participants.length} connected
-              </span>
-            )}
-          </h2>
-          <p>
-            {connected
-              ? !canSpeak
-                ? 'You are connected, but your role cannot speak in this room.'
-                : !micAvailable
-                  ? 'You are connected in listen-only mode. Allow microphone access, then rejoin to speak.'
-                  : muted
-                    ? 'You are connected, but your microphone is muted.'
-                    : 'You are live in this room. Your microphone is open.'
-              : 'Join the room to use live voice chat. Clicking the voice channel also joins automatically.'}
-          </p>
+        <div className="voice-stage-title">
+          <span className="voice-stage-title-icon" aria-hidden="true">
+            <Icon name="volume" size={18} />
+          </span>
+          <strong>{channel.label}</strong>
+          {connected && (
+            <span className="voice-stage-count" title={`${participants.length} connected`}>
+              {participants.length}
+            </span>
+          )}
+          {connected && (!micAvailable || !canSpeak) && (
+            <span className="voice-stage-listen">Listen only</span>
+          )}
         </div>
-        <div className="voice-stage-actions">
-          {connected ? (
-            <>
+        <div className="voice-stage-head-actions">
+          <span className="voice-stage-privacy">
+            <Icon name="lock" size={11} />
+            Peer-to-peer · stays on this device
+          </span>
+          <button
+            type="button"
+            className={`voice-stage-chat ${chatOpen ? 'is-active' : ''}`}
+            onClick={onToggleChat}
+            title={chatOpen ? 'Hide channel chat' : 'Open channel chat'}
+            aria-pressed={chatOpen}
+          >
+            <Icon name="message" size={15} />
+            <span>Chat</span>
+          </button>
+        </div>
+      </header>
+
+      {connected ? (
+        <>
+          <div className="voice-stage-body">
+            {streaming.length > 0 && (
+              <div className={`voice-stream-grid ${streaming.length > 1 ? 'is-multi' : ''}`}>
+                {streaming.map((participant) => (
+                  <figure className="voice-stream" key={`stream-${participant.peerId}`}>
+                    {participant.screenStream && (
+                      <VoiceVideo
+                        stream={participant.screenStream}
+                        className="voice-stream-video"
+                      />
+                    )}
+                    <figcaption>
+                      <span className="voice-stream-live">
+                        <span /> LIVE
+                      </span>
+                      <strong>{participant.isSelf ? 'Your screen' : participant.name}</strong>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+
+            <div className={`voice-stage-grid ${streaming.length > 0 ? 'has-stream' : ''}`}>
+              {participants.length > 0 ? (
+                participants.map((participant) => (
+                  <VoiceTile
+                    key={participant.peerId}
+                    participant={participant}
+                    level={level}
+                  />
+                ))
+              ) : (
+                <div className="voice-stage-connecting">
+                  <Icon name="refresh" size={16} />
+                  Connecting to the room…
+                </div>
+              )}
+            </div>
+          </div>
+
+          <footer className="voice-stage-footer">
+            <div className="voice-stage-controls" role="group" aria-label="Voice controls">
               <button
                 type="button"
-                className={`voice-icon-action ${muted ? 'is-warning' : ''}`}
+                className={`voice-stage-control ${
+                  muted || !micAvailable ? 'is-muted' : ''
+                }`}
                 onClick={onToggleMute}
                 disabled={!canSpeak}
-                title={canSpeak ? (muted ? 'Unmute microphone' : 'Mute microphone') : 'Your role cannot speak'}
+                title={
+                  !canSpeak
+                    ? 'Your role cannot speak'
+                    : !micAvailable
+                      ? 'Microphone unavailable — listen-only'
+                      : muted
+                        ? 'Unmute microphone'
+                        : 'Mute microphone'
+                }
                 aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
               >
-                <Icon name={!canSpeak ? 'lock' : muted ? 'micOff' : 'mic'} size={16} />
+                <Icon name={!canSpeak ? 'lock' : muted || !micAvailable ? 'micOff' : 'mic'} size={19} />
               </button>
               <button
                 type="button"
-                className={`voice-icon-action ${deafened ? 'is-warning' : ''}`}
+                className={`voice-stage-control ${deafened ? 'is-muted' : ''}`}
                 onClick={onToggleDeafen}
                 title={deafened ? 'Undeafen' : 'Deafen'}
                 aria-label={deafened ? 'Undeafen' : 'Deafen'}
               >
-                <Icon name={deafened ? 'headphonesOff' : 'headphones'} size={16} />
+                <Icon name={deafened ? 'headphonesOff' : 'headphones'} size={19} />
               </button>
               <button
                 type="button"
-                className={`voice-icon-action ${sharing ? 'is-live' : ''}`}
+                className={`voice-stage-control ${sharing ? 'is-active' : ''}`}
                 onClick={onToggleScreenShare}
                 disabled={!screenShareSupported || !canShare}
                 title={
@@ -831,102 +867,49 @@ function VoiceStage({
                 }
                 aria-label={sharing ? 'Stop screen share' : 'Share your screen'}
               >
-                <Icon name={sharing ? 'close' : 'monitor'} size={16} />
+                <Icon name={sharing ? 'close' : 'monitor'} size={19} />
               </button>
               <button
                 type="button"
-                className={`voice-icon-action ${chatOpen ? 'is-active' : ''}`}
+                className={`voice-stage-control ${chatOpen ? 'is-active' : ''}`}
                 onClick={onToggleChat}
                 title={chatOpen ? 'Hide channel chat' : 'Open channel chat'}
                 aria-label={chatOpen ? 'Hide channel chat' : 'Open channel chat'}
               >
-                <Icon name="hash" size={16} />
+                <Icon name="message" size={19} />
               </button>
+              <span className="voice-stage-control-divider" aria-hidden="true" />
               <button
                 type="button"
-                className="voice-icon-action is-danger"
+                className="voice-stage-leave"
                 onClick={onLeave}
                 title="Disconnect"
                 aria-label="Disconnect"
               >
-                <Icon name="logout" size={16} />
+                <Icon name="phone" size={20} />
               </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="voice-action is-primary"
-              onClick={onJoin}
-              disabled={connecting || !canJoin}
-              title={canJoin ? undefined : 'Your role cannot join voice in this channel'}
-            >
-              <Icon name={connecting ? 'refresh' : canJoin ? 'mic' : 'lock'} size={16} />
-              {connecting ? 'Connecting…' : canJoin ? 'Join voice' : 'No voice access'}
-            </button>
-          )}
-        </div>
-      </header>
-
-      {connected ? (
-        <div className="voice-stage-body">
-          {streaming.length > 0 && (
-            <div className={`voice-stream-grid ${streaming.length > 1 ? 'is-multi' : ''}`}>
-              {streaming.map((participant) => (
-                <figure className="voice-stream" key={`stream-${participant.peerId}`}>
-                  {participant.screenStream && (
-                    <VoiceVideo
-                      stream={participant.screenStream}
-                      className="voice-stream-video"
-                    />
-                  )}
-                  <figcaption>
-                    <span className="voice-stream-live">
-                      <span /> LIVE
-                    </span>
-                    <strong>{participant.isSelf ? 'Your screen' : participant.name}</strong>
-                  </figcaption>
-                </figure>
-              ))}
             </div>
-          )}
-
-          <div className={`voice-stage-grid ${streaming.length > 0 ? 'has-stream' : ''}`}>
-            {participants.map((participant) => (
-              <VoiceTile
-                key={participant.peerId}
-                participant={participant}
-                level={level}
-              />
-            ))}
-          </div>
-
-          <div className="voice-stage-foot">
-            <div className="voice-stage-level" aria-hidden="true">
-              <span
-                style={{
-                  width: `${micAvailable && !muted ? Math.max(3, level) : 0}%`,
-                }}
-              />
-            </div>
-            <span className="voice-stage-note">
-              <Icon name="lock" size={12} />
-              Peer-to-peer on this device · nothing leaves your machine
-            </span>
-          </div>
-        </div>
+          </footer>
+        </>
       ) : (
         <div className="voice-stage-empty">
-          <span className="voice-stage-orb" aria-hidden="true">
-            <span className="voice-stage-ring" />
-            <Icon name="volume" size={28} />
+          <span className="voice-stage-empty-icon" aria-hidden="true">
+            <Icon name="volume" size={30} />
           </span>
-          <div>
-            <strong>No one is connected yet</strong>
-            <span>
-              Join to open the room. Other DihSeek tabs signed in with a member account can join
-              this channel and appear here.
-            </span>
-          </div>
+          <strong>{channel.label}</strong>
+          <span>
+            No one is connected yet. Join the room to see everyone who comes online.
+          </span>
+          <button
+            type="button"
+            className="voice-stage-join"
+            onClick={onJoin}
+            disabled={connecting || !canJoin}
+            title={canJoin ? undefined : 'Your role cannot join voice in this channel'}
+          >
+            <Icon name={connecting ? 'refresh' : canJoin ? 'phone' : 'lock'} size={16} />
+            {connecting ? 'Connecting…' : canJoin ? 'Join voice' : 'No voice access'}
+          </button>
         </div>
       )}
     </section>
@@ -1725,7 +1708,7 @@ export function ChatView({
         <div className="chat-header-actions">
           {isVoiceChannel && (
             <IconButton
-              icon="hash"
+              icon="message"
               label={voiceChatOpen ? 'Hide channel chat' : 'Open channel chat'}
               onClick={() => onToggleVoiceChat?.()}
               active={voiceChatOpen}

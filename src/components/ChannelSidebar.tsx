@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isVideoSrc } from '../media'
 import { useMediaSrc } from '../mediaStore'
-import { channelPermission } from '../servers'
-import type { Channel, Profile, Server, ServerRole } from '../types'
+import { channelPermission, highestRole } from '../servers'
+import type { Channel, Profile, Server, ServerRole, VoiceParticipant } from '../types'
 import { Icon } from './Icon'
 import { Avatar, BannerVideo, NameText } from './ui'
 
@@ -14,6 +14,15 @@ const BANNER_FLAKES = Array.from({ length: 10 }, (_, index) => ({
   drift: ((index * 17) % 26) - 13,
   opacity: 0.4 + ((index * 3) % 5) * 0.08,
 }))
+
+function formatVoiceTime(seconds: number) {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const rest = seconds % 60
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
+    : `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
+}
 
 /* Scalloped rosette outline for the verified seal. */
 const VERIFIED_SEAL_PATH = (() => {
@@ -66,6 +75,10 @@ export function ChannelSidebar({
   onToggleDeafen,
   voiceChannel,
   voiceServerId,
+  voiceParticipants = [],
+  voiceStartedAt = null,
+  voiceLevel = 0,
+  onLeaveVoice,
   canManage = false,
   onOpenChannelSettings,
 }: {
@@ -81,10 +94,15 @@ export function ChannelSidebar({
   onToggleDeafen?: () => void
   voiceChannel?: Channel
   voiceServerId?: string
+  voiceParticipants?: VoiceParticipant[]
+  voiceStartedAt?: number | null
+  voiceLevel?: number
+  onLeaveVoice?: () => void
   canManage?: boolean
   onOpenChannelSettings?: (channel: Channel) => void
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [voiceClock, setVoiceClock] = useState(0)
   const serverIcon = useMediaSrc(server.icon)
   const serverBanner = useMediaSrc(server.banner)
   const hasCustomBanner = Boolean(server.banner)
@@ -92,6 +110,22 @@ export function ChannelSidebar({
   // The call panel is global, but only the matching server may highlight its
   // channel row. Channel ids are only unique inside one server.
   const voiceConnectedHere = Boolean(voiceChannel && voiceServerId === server.id)
+  const voiceSpeaking =
+    voiceConnectedHere &&
+    (voiceParticipants.some((participant) => participant.speaking && !participant.muted) ||
+      (!muted && voiceLevel >= 10))
+
+  useEffect(() => {
+    if (!voiceConnectedHere || !voiceStartedAt) {
+      setVoiceClock(0)
+      return
+    }
+    const tick = () =>
+      setVoiceClock(Math.max(0, Math.floor((Date.now() - voiceStartedAt) / 1000)))
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [voiceConnectedHere, voiceStartedAt])
 
   return (
     <aside className="channels" aria-label="Channels">
@@ -186,61 +220,130 @@ export function ChannelSidebar({
                       canManage ||
                       channelPermission(server, channel, profile.username, 'manageChannel') ||
                       channelPermission(server, channel, profile.username, 'managePermissions')
+                    const connectedMembers =
+                      voiceConnectedHere && voiceChannel?.id === channel.id
+                        ? voiceParticipants
+                        : []
                     return (
-                      <div
-                        key={channel.id}
-                        className={`channel-row ${
-                          activeChannel === channel.id ? 'is-active' : ''
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          className={`channel ${activeChannel === channel.id ? 'is-active' : ''} ${
-                            voiceConnectedHere && voiceChannel?.id === channel.id
-                              ? 'is-voice-connected'
-                              : ''
-                          } ${canView ? '' : 'is-locked'}`}
-                          onClick={() => onSelectChannel(channel)}
-                          title={canView ? undefined : 'You do not have permission to view this channel'}
+                      <div className="channel-entry" key={channel.id}>
+                        <div
+                          className={`channel-row ${
+                            activeChannel === channel.id ? 'is-active' : ''
+                          }`}
                         >
-                          <span className="channel-emoji">{channel.emoji}</span>
-                          <span className={`channel-kind-mark is-${kind}`} aria-hidden="true">
-                            {kind === 'voice' ? (
-                              <Icon name="volume" size={13} />
-                            ) : kind === 'post' ? (
-                              <Icon name="fileText" size={13} />
-                            ) : (
-                              '#'
-                            )}
-                          </span>
-                          <span className="channel-label">{channel.label}</span>
-                          {!canView ? (
-                            <span className="channel-locked-mark" title="No access">
-                              <Icon name="lock" size={11} />
-                            </span>
-                          ) : (
-                            voiceConnectedHere && voiceChannel?.id === channel.id && (
-                              <span className="channel-voice-live" title="Voice mic live">
-                                <span />
-                                <span />
-                                <span />
-                              </span>
-                            )
-                          )}
-                        </button>
-                        {canEdit && onOpenChannelSettings && (
                           <button
                             type="button"
-                            className="channel-settings-btn"
-                            onClick={() => onOpenChannelSettings(channel)}
-                            title={`Channel settings for #${channel.label}`}
-                            aria-label={`Open settings for #${channel.label}`}
+                            className={`channel ${activeChannel === channel.id ? 'is-active' : ''} ${
+                              voiceConnectedHere && voiceChannel?.id === channel.id
+                                ? 'is-voice-connected'
+                                : ''
+                            } ${canView ? '' : 'is-locked'}`}
+                            onClick={() => onSelectChannel(channel)}
+                            title={canView ? undefined : 'You do not have permission to view this channel'}
                           >
-                            <Icon name="settings" size={12} />
+                            <span className="channel-emoji">{channel.emoji}</span>
+                            <span className={`channel-kind-mark is-${kind}`} aria-hidden="true">
+                              {kind === 'voice' ? (
+                                <Icon name="volume" size={13} />
+                              ) : kind === 'post' ? (
+                                <Icon name="fileText" size={13} />
+                              ) : (
+                                '#'
+                              )}
+                            </span>
+                            <span className="channel-label">{channel.label}</span>
+                            {!canView ? (
+                              <span className="channel-locked-mark" title="No access">
+                                <Icon name="lock" size={11} />
+                              </span>
+                            ) : connectedMembers.length > 0 ? (
+                              <span className="channel-voice-meta">
+                                {voiceSpeaking ? (
+                                  <span className="channel-voice-bars" aria-hidden="true">
+                                    <span />
+                                    <span />
+                                    <span />
+                                  </span>
+                                ) : (
+                                  <span className="channel-voice-time">
+                                    {formatVoiceTime(voiceClock)}
+                                  </span>
+                                )}
+                              </span>
+                            ) : null}
                           </button>
+                          {canEdit && onOpenChannelSettings && (
+                            <button
+                              type="button"
+                              className="channel-settings-btn"
+                              onClick={() => onOpenChannelSettings(channel)}
+                              title={`Channel settings for #${channel.label}`}
+                              aria-label={`Open settings for #${channel.label}`}
+                            >
+                              <Icon name="settings" size={12} />
+                            </button>
+                          )}
+                        </div>
+                        {kind === 'voice' && connectedMembers.length > 0 && (
+                          <div
+                            className="channel-voice-members"
+                            role="list"
+                            aria-label={`${channel.label} voice participants`}
+                          >
+                            {connectedMembers.map((participant) => {
+                              const member = server.members.find(
+                                (entry) => entry.username === participant.username,
+                              )
+                              const role = member ? highestRole(server, member) : undefined
+                              return (
+                                <div
+                                  className={`channel-voice-member ${
+                                    participant.isSelf ? 'is-self' : ''
+                                  } ${participant.speaking ? 'is-speaking' : ''} ${
+                                    participant.muted ? 'is-muted' : ''
+                                  }`}
+                                  key={participant.peerId}
+                                  role="listitem"
+                                >
+                                  <span className="channel-voice-avatar">
+                                    <Avatar
+                                      name={participant.name}
+                                      hue={participant.hue}
+                                      src={participant.avatar}
+                                      size={22}
+                                      isSelf={participant.isSelf}
+                                      frame={participant.avatarFrame}
+                                    />
+                                  </span>
+                                  <span
+                                    className="channel-voice-name"
+                                    style={role ? { color: role.color } : undefined}
+                                    title={participant.username}
+                                  >
+                                    {participant.name}
+                                  </span>
+                                  {role && (
+                                    <span className="channel-voice-role" title={role.name}>
+                                      {role.name}
+                                    </span>
+                                  )}
+                                  {participant.sharing && (
+                                    <span className="channel-voice-live">LIVE</span>
+                                  )}
+                                  <span className="channel-voice-icons">
+                                    {participant.deafened && (
+                                      <Icon name="headphonesOff" size={11} />
+                                    )}
+                                    {participant.muted && <Icon name="micOff" size={11} />}
+                                  </span>
+                                </div>
+                              )
+                            })}
+                          </div>
                         )}
                       </div>
                     )
+
                   })}
                 </div>
               )}
@@ -248,6 +351,38 @@ export function ChannelSidebar({
           )
         })}
       </div>
+
+      {voiceConnectedHere && voiceChannel && (
+        <div className="voice-call-card" role="region" aria-label="Voice connected">
+          <div className="voice-call-top">
+            <span
+              className={`voice-call-indicator ${!muted && voiceLevel > 6 ? 'is-live' : ''}`}
+              aria-hidden="true"
+            >
+              <span />
+              <span />
+              <span />
+            </span>
+            <span className="voice-call-copy">
+              <span className="voice-call-eyebrow">VOICE CONNECTED</span>
+              <strong>{voiceChannel.label}</strong>
+              <span>{server.name}</span>
+            </span>
+            <button
+              type="button"
+              className="voice-call-leave"
+              onClick={onLeaveVoice}
+              title="Disconnect voice"
+              aria-label="Disconnect voice"
+            >
+              <Icon name="logout" size={15} />
+            </button>
+          </div>
+          <div className="voice-call-level" aria-hidden="true">
+            <span style={{ width: `${muted ? 0 : Math.max(3, voiceLevel)}%` }} />
+          </div>
+        </div>
+      )}
 
       <div className="channel-user">
         <span className="channel-user-avatar">

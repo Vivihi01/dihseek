@@ -178,8 +178,8 @@ export class VoiceSession {
 
   stop() {
     if (this.closed) return
-    this.closed = true
     this.post({ type: 'leave', room: this.roomKey, from: this.selfId })
+    this.closed = true
     if (this.heartbeat !== null) {
       window.clearInterval(this.heartbeat)
       this.heartbeat = null

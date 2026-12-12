@@ -49,7 +49,6 @@ import { ServerSettingsModal } from './components/ServerSettingsModal'
 import { RewardsModal, type RewardsTab } from './components/RewardsModal'
 import { LoginScreen } from './components/LoginScreen'
 import { UpdateNotice } from './components/UpdateNotice'
-import { VoiceDock } from './components/VoiceDock'
 import { VoiceSession } from './voice'
 import { FriendsView, TeammatesView } from './components/Views'
 import { Wallpaper } from './components/Wallpaper'
@@ -368,6 +367,7 @@ export default function App() {
   const [voiceRoom, setVoiceRoom] = useState<VoiceRoom | null>(null)
   const [voiceConnecting, setVoiceConnecting] = useState(false)
   const [voiceMicAvailable, setVoiceMicAvailable] = useState(false)
+  const [voiceStartedAt, setVoiceStartedAt] = useState<number | null>(null)
   const [voiceLevel, setVoiceLevel] = useState(0)
   const [voiceParticipants, setVoiceParticipants] = useState<VoiceParticipant[]>([])
   const [voiceSharing, setVoiceSharing] = useState(false)
@@ -1171,6 +1171,7 @@ export default function App() {
       setVoiceRoom(null)
       setVoiceConnecting(false)
       setVoiceMicAvailable(false)
+      setVoiceStartedAt(null)
       if (announce) notify('Left voice channel')
     },
     [notify],
@@ -1317,6 +1318,7 @@ export default function App() {
       session.start()
 
       setVoiceRoom({ serverId: server.id, channelId: channel.id })
+      setVoiceStartedAt(Date.now())
       setVoiceMicAvailable(Boolean(stream))
       setMuteState((prev) => ({
         ...prev,
@@ -2467,6 +2469,10 @@ export default function App() {
                 onToggleDeafen={toggleDeafen}
                 voiceChannel={voiceChannel}
                 voiceServerId={voiceServer?.id}
+                voiceParticipants={voiceParticipants}
+                voiceStartedAt={voiceStartedAt}
+                voiceLevel={voiceLevel}
+                onLeaveVoice={() => stopVoiceRoom()}
                 canManage={canManageServer(activeServer, profile.username)}
                 onOpenChannelSettings={(channel) => setChannelSettingsId(channel.id)}
               />
@@ -2510,7 +2516,7 @@ export default function App() {
                   onToggleVoiceMute={toggleMute}
                   onToggleVoiceDeafen={toggleDeafen}
                   onToggleVoiceScreenShare={() => void toggleScreenShare()}
-                  onToggleVoiceChat={() => setVoiceChatOpen((prev) => !prev)}
+                  onToggleVoiceChat={openVoiceChat}
                   canShareScreen={channelPermission(
                     activeServer,
                     currentChannel,
@@ -2580,31 +2586,6 @@ export default function App() {
             />
           )}
         </div>
-
-        {voiceRoom && voiceChannel && voiceServer && (
-          <VoiceDock
-            serverName={voiceServer.name}
-            channelLabel={voiceChannel.label}
-            participants={voiceParticipants}
-            muted={muteState.muted}
-            deafened={muteState.deafened}
-            level={voiceLevel}
-            sharing={voiceSharing}
-            chatOpen={voiceChatOpen && activeCallChannel?.id === currentChannel.id}
-            canShare={channelPermission(
-              voiceServer,
-              voiceChannel,
-              profile.username,
-              'video',
-            )}
-            screenShareSupported={Boolean(navigator.mediaDevices?.getDisplayMedia)}
-            onToggleMute={toggleMute}
-            onToggleDeafen={toggleDeafen}
-            onToggleShare={() => void toggleScreenShare()}
-            onToggleChat={openVoiceChat}
-            onLeave={() => stopVoiceRoom()}
-          />
-        )}
       </div>
 
       {popoutMember && (

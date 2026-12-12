@@ -1,15 +1,15 @@
 {
   "latest": {
-    "version": "0.65.0",
+    "version": "0.65.1",
     "date": "December 11, 2026",
-    "title": "Voice rooms, clean roles and direct updates",
+    "title": "Discord-style voice grid and room chat",
     "notes": [
-      "Click a voice channel to join instantly, with a persistent connected bar and a participant grid.",
-      "Share your screen and open the voice channel chat without leaving the room.",
-      "Mute, deafen and speaking indicators now match the connected state, with a red speaking outline for you.",
-      "New servers start with a single protected Owner role. Members can add or remove their own roles while the owner role stays locked.",
-      "Deleted messages stay visible as red placeholders for members or struck-through originals for staff with Manage Messages.",
-      "Installed builds now download and install new GitHub releases directly from the update notice."
+      "Voice rooms now use a Discord-style grid with large avatars, name chips, mute and LIVE badges.",
+      "See connected members under the voice channel with their role, mic state and live call timer.",
+      "The Voice Connected panel is back above your profile, with the channel, voice level and disconnect button.",
+      "Open the voice channel chat directly from the room with the new Chat button.",
+      "Leaving a voice room now removes you from other tabs immediately.",
+      "Screen sharing and listen-only mode still work in the new layout."
     ],
     "downloadUrl": "https://github.com/Vivihi01/dihseek-releases/releases/latest"
   }
