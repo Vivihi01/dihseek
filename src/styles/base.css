@@ -619,9 +619,9 @@ p {
 }
 
 /*
- * Animated names crossfade a second gradient layer instead of repainting the
- * background position every frame. Opacity runs on the compositor, which keeps
- * busy member lists and chat logs at full frame rate.
+ * Animated names paint a wide gradient layer. The slide effect loops it in one
+ * direction, while pulse and glow crossfade a second layer. Both paths avoid
+ * per-frame React re-renders, which keeps busy member lists light.
  */
 .gradient-name.is-animated {
   --name-speed: 1;
@@ -1274,6 +1274,29 @@ p {
 
 .gradient-name.name-speed-fast.is-animated {
   --name-speed: 0.524;
+}
+
+/*
+ * Slide rotates the gradient in a single direction. The gradient is three
+ * viewport-widths wide and starts/ends on the same color, so moving it by
+ * exactly one image width (150% position) loops without a visible jump.
+ */
+.gradient-name.name-effect-slide.is-animated {
+  animation: nameSlide calc(4.2s * var(--name-speed, 1)) linear infinite;
+  will-change: background-position;
+}
+
+.gradient-name.name-effect-slide.is-animated::after {
+  content: none;
+}
+
+@keyframes nameSlide {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 150% 50%;
+  }
 }
 
 .gradient-name.name-effect-pulse.is-animated::after {

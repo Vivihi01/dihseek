@@ -1,15 +1,14 @@
 {
   "latest": {
-    "version": "0.65.3",
+    "version": "0.65.4",
     "date": "December 11, 2026",
-    "title": "Screen sharing, auto-mute and a rounder DihSeek",
+    "title": "Mod and Bot badges, plus a continuous name slide",
     "notes": [
-      "Screen sharing now works in the desktop app as well as the browser.",
-      "Deafening now mutes your microphone automatically, just like Discord.",
-      "Role name gradients can run slow, normal or fast.",
-      "Primary buttons and active controls follow the red DihSeek logo.",
-      "Secondary text is a little brighter and corners are rounder across the app.",
-      "The official profile badges use the new illustrated artwork."
+      "The Mod and Bot profile badges now use their new illustrated artwork.",
+      "Gradient slide names now loop in one direction instead of bouncing back and forth.",
+      "Screen sharing works in the desktop app, and deafening mutes your microphone automatically.",
+      "Primary buttons follow the red DihSeek logo, text is brighter and corners are rounder.",
+      "All official profile badges now use the new artwork."
     ],
     "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
   }

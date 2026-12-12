@@ -14,9 +14,11 @@ import type {
 } from './types'
 import adminBadgeArt from './assets/badges/admin.png'
 import adminPanelBadgeArt from './assets/badges/admin-panel.png'
+import botBadgeArt from './assets/badges/bot.png'
 import communityBadgeArt from './assets/badges/community.png'
 import founderBadgeArt from './assets/badges/founder.png'
 import managerBadgeArt from './assets/badges/manager.png'
+import modBadgeArt from './assets/badges/mod.png'
 import ogBadgeArt from './assets/badges/og.png'
 import plusBadgeArt from './assets/badges/dihseek-plus.png'
 import cs2Art from './assets/games/cs2.jpg'
@@ -177,7 +179,7 @@ export const DEFAULT_PROFILE: Profile = {
   twoFactorCode: '',
 }
 
-export const APP_VERSION = '0.65.3'
+export const APP_VERSION = '0.65.4'
 
 /** Local profiles kept on one device: 2 casual, up to 8 with DihSeek+. */
 export const LOCAL_ACCOUNT_LIMIT_FREE = 2
@@ -288,7 +290,7 @@ export const NAME_PRESETS: {
 ]
 
 export const NAME_EFFECTS: { id: 'slide' | 'pulse' | 'glow'; label: string; hint: string }[] = [
-  { id: 'slide', label: 'Gradient slide', hint: 'Colors sweep across the name.' },
+  { id: 'slide', label: 'Gradient slide', hint: 'Colors rotate across the name.' },
   { id: 'pulse', label: 'Pulse', hint: 'Colors gently fade and glow.' },
   { id: 'glow', label: 'Neon glow', hint: 'A soft halo around the letters.' },
 ]
@@ -854,7 +856,8 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     label: 'Mod',
     short: 'MOD',
     glyph: '🛡',
-    color: '#60a5fa',
+    color: '#34d399',
+    image: modBadgeArt,
     hint: 'Keeps conversations friendly and on track',
   },
   {
@@ -871,7 +874,8 @@ export const PROFILE_BADGES: ProfileBadge[] = [
     label: 'Bot',
     short: 'BOT',
     glyph: '🤖',
-    color: '#7aa2ff',
+    color: '#38bdf8',
+    image: botBadgeArt,
     hint: 'Automation and helper energy',
   },
   {
