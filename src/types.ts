@@ -70,6 +70,67 @@ export type AvatarFrameId =
   | 'butterfly-dream'
   | 'clockwork'
   | 'shadow-cat'
+  /* Creator collection */
+  | 'crimson-shrine'
+  | 'kitsune-ward'
+  | 'azure-dragon'
+  | 'moonlit-dream'
+  | 'lantern-festival'
+  | 'nocturne-thorns'
+  | 'bamboo-grove'
+  | 'oni-ember'
+  | 'frost-fox'
+  | 'tidebreaker'
+  | 'arcane-orbit'
+  | 'rose-garden'
+  | 'runestone'
+  | 'ember-phoenix'
+  | 'glacier-crown'
+  | 'seraph-wings'
+  | 'hyperlink'
+  | 'soul-chain'
+  | 'night-wing'
+  | 'wildwood-bloom'
+  | 'aegis-laurel'
+  | 'ion-drift'
+  | 'orbital-ring'
+  | 'iron-snare'
+  | 'encrypted-chain'
+  | 'worldline'
+  | 'codebreaker'
+  | 'sentinel-crest'
+  | 'plasma-veil'
+  | 'chrome-circuit'
+  | 'data-stack'
+  | 'holo-atlas'
+  | 'biometric'
+  | 'deep-space'
+  | 'modular-core'
+  | 'bassline'
+  | 'target-lock'
+  | 'secure-core'
+  | 'violet-static'
+  | 'circuit-bloom'
+  | 'obsidian-bramble'
+  | 'cloud-wolf'
+  | 'blossom-wreath'
+  | 'oni-shade'
+  | 'gilded-moon'
+  | 'maple-ronin'
+  | 'frozen-shrine'
+  | 'nebula-halo'
+  | 'crowned-wings'
+  | 'night-rose'
+  | 'azure-butterfly'
+  | 'grim-chain'
+  | 'golden-dragon'
+  | 'emerald-ivy'
+  | 'crimson-butterfly'
+  | 'silver-cloud'
+  | 'amethyst-shards'
+  | 'rosewing'
+  | 'celestial-tide'
+  | 'midnight-lotus'
 
 export type ProfileCustomBadge = {
   enabled: boolean
@@ -159,7 +220,7 @@ export type WallpaperSettings = {
   snow: boolean
 }
 
-export type ThemeId = 'dark' | 'gray' | 'glass'
+export type ThemeId = 'dark' | 'gray' | 'glass' | 'discord' | 'crimson'
 export type LanguageId = 'en' | 'fr'
 export type AccentMode = 'default' | 'solid' | 'soft' | 'history'
 
@@ -205,6 +266,8 @@ export type GlowColor = 'accent' | 'blue' | 'purple' | 'green' | 'red' | 'orange
 export type AppSettings = {
   wallpaper: WallpaperSettings
   accent: string
+  /** DihSeek+ full-app background tint. Empty string keeps the theme default. */
+  appBackground: string
   reduceMotion: boolean
   theme: ThemeId
   language: LanguageId

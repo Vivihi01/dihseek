@@ -3,9 +3,10 @@ import type { AvatarFrameId } from './types'
 
 /**
  * Frame artwork is imported as URLs so Vite fingerprints and caches each file.
- * The glob keeps the catalog and the asset folder in sync without 37 imports.
+ * The glob keeps the catalog and the asset folder in sync without 97 imports.
+ * The original collection is SVG; the creator collection is transparent WebP.
  */
-const frameModules = import.meta.glob('./assets/frames/*.svg', {
+const frameModules = import.meta.glob('./assets/frames/*.{svg,png,webp}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -13,7 +14,9 @@ const frameModules = import.meta.glob('./assets/frames/*.svg', {
 
 const assetsById = new Map<string, string>()
 for (const [path, url] of Object.entries(frameModules)) {
-  const name = path.slice(path.lastIndexOf('/') + 1).replace(/\.svg$/, '')
+  const name = path
+    .slice(path.lastIndexOf('/') + 1)
+    .replace(/\.(svg|png|webp)$/i, '')
   assetsById.set(name, url)
 }
 

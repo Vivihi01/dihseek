@@ -115,7 +115,16 @@ const NAV_GROUPS: {
 
 const STATUS_OPTIONS: StatusId[] = ['online', 'idle', 'dnd', 'offline']
 
-const ACCENTS = ['#5ecfff', '#a78bfa', '#f472b6', '#ff4d5e', '#34d399', '#fbbf24']
+const ACCENTS = ['#4e5058', '#80848e', '#b5bac1', '#ffffff', '#dc2626', '#ff4d5e']
+
+const BACKGROUND_PRESETS = [
+  { color: '#5865f2', label: 'Blurple' },
+  { color: '#1f6feb', label: 'Ocean' },
+  { color: '#7c3aed', label: 'Violet' },
+  { color: '#db2777', label: 'Magenta' },
+  { color: '#dc2626', label: 'Crimson' },
+  { color: '#059669', label: 'Emerald' },
+]
 
 const KEYBIND_ROWS: { action: KeybindAction; label: string; hint: string }[] = [
   { action: 'energySaver', label: 'Toggle energy saver', hint: 'Pauses animations and saves battery.' },
@@ -126,10 +135,40 @@ const KEYBIND_ROWS: { action: KeybindAction; label: string; hint: string }[] = [
 ]
 
 const THEMES = [
-  { id: 'dark' as const, label: 'Obsidian', hint: 'Pure black surfaces with crisp blue highlights.' },
-  { id: 'gray' as const, label: 'Graphite', hint: 'Soft charcoal panels for long sessions.' },
-  { id: 'glass' as const, label: 'Glass', hint: 'Frosted translucent panels with soft light and blur.' },
+  {
+    id: 'discord' as const,
+    label: 'Discord',
+    hint: 'Neutral gray surfaces with white text. The new default.',
+    premium: false,
+  },
+  {
+    id: 'crimson' as const,
+    label: 'Crimson',
+    hint: 'The original red-accented DihSeek look, kept as a theme.',
+    premium: true,
+  },
+  {
+    id: 'dark' as const,
+    label: 'Obsidian',
+    hint: 'Pure black surfaces with crisp highlights.',
+    premium: false,
+  },
+  {
+    id: 'gray' as const,
+    label: 'Graphite',
+    hint: 'Soft charcoal panels for long sessions.',
+    premium: false,
+  },
+  {
+    id: 'glass' as const,
+    label: 'Glass',
+    hint: 'Frosted translucent panels with soft light and blur.',
+    premium: false,
+  },
 ]
+
+const DEFAULT_THEMES = THEMES.filter((theme) => !theme.premium)
+const PREMIUM_THEMES = THEMES.filter((theme) => theme.premium)
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -278,6 +317,7 @@ export function SettingsModal({
 }) {
   const [tab, setTab] = useState<SettingsTab>(initialTab)
   const [editingProfile, setEditingProfile] = useState(false)
+  const [themePreviewOpen, setThemePreviewOpen] = useState(false)
   const { closing, requestClose } = useMotionClose(onClose)
   const bannerInput = useRef<HTMLInputElement>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
@@ -682,6 +722,34 @@ export function SettingsModal({
       accentHistory: [...new Set([color, ...prev.accentHistory])].slice(0, 8),
     }))
     setProfile((prev) => ({ ...prev, accent: color }))
+  }
+
+  const applyAppBackground = (color: string) => {
+    if (!isPremium) {
+      onNotify('Custom app backgrounds are part of DihSeek+.')
+      setTab('plus')
+      return
+    }
+    setSettings((prev) => ({ ...prev, appBackground: color }))
+  }
+
+  const activeTheme = THEMES.find((theme) => theme.id === settings.theme) ?? THEMES[0]
+
+  const selectTheme = (theme: (typeof THEMES)[number]) => {
+    if (theme.premium && !isPremium) {
+      onNotify('Crimson is a DihSeek+ color theme.')
+      setTab('plus')
+      return
+    }
+    setSettings((prev) => ({ ...prev, theme: theme.id }))
+    if (theme.id === 'crimson') {
+      applyAccent('#ff4d5e')
+    } else if (
+      theme.id === 'discord' &&
+      settings.accent.toLowerCase() === '#ff4d5e'
+    ) {
+      applyAccent('#4e5058')
+    }
   }
 
   const saveEmail = () => {
@@ -1859,50 +1927,184 @@ export function SettingsModal({
 
   const appearanceTab = () => (
     <>
-      <div className="settings-title-row">
+      <div className="settings-title-row appearance-title-row">
         <div>
           <h2>Appearance</h2>
           <p className="settings-subtitle">Make DihSeek look like yours. Changes apply live.</p>
         </div>
+        <button
+          type="button"
+          className={`pill-btn pill-ghost appearance-preview-btn ${
+            themePreviewOpen ? 'is-active' : ''
+          }`}
+          onClick={() => setThemePreviewOpen((open) => !open)}
+          aria-expanded={themePreviewOpen}
+        >
+          <Icon name="spark" size={15} />
+          {themePreviewOpen ? 'Hide preview' : 'Preview theme'}
+        </button>
       </div>
 
-      <div className="editor-section">
+      <div className="editor-section appearance-theme-section">
         <SectionHead title="Theme" hint="Choose the surface palette for the whole app." />
-        <div className="theme-grid">
-          {THEMES.map((theme) => (
-            <button
-              key={theme.id}
-              type="button"
-              className={`theme-card theme-preview-${theme.id} ${
-                settings.theme === theme.id ? 'is-selected' : ''
-              }`}
-              onClick={() => setSettings((prev) => ({ ...prev, theme: theme.id }))}
-            >
-              <span className="theme-preview">
-                <span className="theme-preview-rail" />
-                <span className="theme-preview-side" />
-                <span className="theme-preview-main">
-                  <span />
-                  <span />
-                  <span />
-                </span>
+
+        {themePreviewOpen && (
+          <div className={`appearance-theme-preview theme-preview-${settings.theme}`}>
+            <div className="theme-preview appearance-theme-preview-stage">
+              <span className="theme-preview-rail" />
+              <span className="theme-preview-side" />
+              <span className="theme-preview-main">
+                <span />
+                <span />
+                <span />
+                <span />
               </span>
-              <span className="theme-card-meta">
-                <strong>{theme.label}</strong>
-                <span>{theme.hint}</span>
-              </span>
-              {settings.theme === theme.id && (
-                <span className="theme-check">
-                  <Icon name="check" size={13} strokeWidth={3} />
+            </div>
+            <div className="appearance-theme-preview-meta">
+              <span className="field-label">LIVE PREVIEW</span>
+              <strong>{activeTheme.label}</strong>
+              <span>{activeTheme.hint}</span>
+            </div>
+          </div>
+        )}
+
+        <span className="field-label appearance-group-label">DEFAULT THEMES</span>
+        <div className="appearance-theme-row">
+          {DEFAULT_THEMES.map((theme) => {
+            const selected = settings.theme === theme.id
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                className={`appearance-theme-option theme-preview-${theme.id} ${
+                  selected ? 'is-selected' : ''
+                }`}
+                onClick={() => selectTheme(theme)}
+                aria-pressed={selected}
+                title={theme.hint}
+              >
+                <span className="appearance-theme-swatch" aria-hidden="true">
+                  {selected && (
+                    <span className="appearance-theme-check">
+                      <Icon name="check" size={12} strokeWidth={3} />
+                    </span>
+                  )}
                 </span>
-              )}
-            </button>
-          ))}
+                <span className="appearance-theme-label">{theme.label}</span>
+              </button>
+            )
+          })}
         </div>
+        <div className="appearance-theme-divider" />
+
+        <div className="appearance-group-head">
+          <span className="field-label appearance-group-label">DIHSEEK+ COLOR THEMES</span>
+          <span className="premium-chip">
+            <Icon name="crown" size={11} /> DIHSEEK+
+          </span>
+        </div>
+        <div className="appearance-theme-row">
+          {PREMIUM_THEMES.map((theme) => {
+            const selected = settings.theme === theme.id
+            const locked = !isPremium
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                className={`appearance-theme-option is-premium theme-preview-${theme.id} ${
+                  selected ? 'is-selected' : ''
+                } ${locked ? 'is-locked' : ''}`}
+                onClick={() => selectTheme(theme)}
+                aria-pressed={selected}
+                aria-disabled={locked}
+                title={locked ? 'Crimson is included with DihSeek+' : theme.hint}
+              >
+                <span className="appearance-theme-swatch" aria-hidden="true">
+                  {locked && (
+                    <span className="appearance-theme-lock">
+                      <Icon name="lock" size={12} />
+                    </span>
+                  )}
+                  {selected && !locked && (
+                    <span className="appearance-theme-check">
+                      <Icon name="check" size={12} strokeWidth={3} />
+                    </span>
+                  )}
+                </span>
+                <span className="appearance-theme-label">{theme.label}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {isPremium ? (
+          <p className="appearance-active-note">
+            <Icon name="checkCircle" size={14} />
+            DihSeek+ active — premium color themes unlocked.
+          </p>
+        ) : (
+          <div className="appearance-plus-offer">
+            <span className="appearance-plus-art" aria-hidden="true">
+              <Icon name="crown" size={20} />
+            </span>
+            <div className="appearance-plus-copy">
+              <strong>Make DihSeek look *juuust* right</strong>
+              <span>
+                Unlock Crimson, custom app backgrounds, animated frames, profile effects and a
+                custom badge with DihSeek+.
+              </span>
+            </div>
+            <button type="button" className="pill-btn pill-primary" onClick={() => setTab('plus')}>
+              Try it out
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="editor-section">
-        <SectionHead title="Accent color" hint="Used for highlights, buttons and focus rings." />
+      <div className="editor-section theme-customizer">
+        <SectionHead
+          title="Customize your theme"
+          hint="Accent colors, app background and glow styles layer over the theme you picked."
+        />
+        <div
+          className={`theme-customizer-preview theme-preview-${settings.theme} ${
+            isPremium && settings.appBackground ? 'has-custom-bg-preview' : ''
+          }`}
+        >
+          <div className="theme-customizer-chat" aria-hidden="true">
+            <span className="theme-customizer-rail" />
+            <span className="theme-customizer-thread">
+              <span className="theme-customizer-msg">
+                <span className="theme-customizer-avatar" />
+                <span className="theme-customizer-lines">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </span>
+              <span className="theme-customizer-composer">
+                <span className="theme-customizer-dot" />
+                <span className="theme-customizer-input" />
+                <span className="theme-customizer-send" />
+              </span>
+            </span>
+          </div>
+          <div className="theme-customizer-meta">
+            <span className="theme-customizer-chip" aria-hidden="true" />
+            <div>
+              <strong>{activeTheme.label}</strong>
+              <span>
+                {settings.accent.toUpperCase()} accent ·{' '}
+                {settings.accentMode === 'solid'
+                  ? 'Solid'
+                  : settings.accentMode === 'soft'
+                    ? 'Soft'
+                    : 'Glow'}
+              </span>
+            </div>
+          </div>
+        </div>
+        <span className="field-label theme-customizer-label">ACCENT COLOR</span>
         <div className="accent-row">
           {ACCENTS.map((color) => (
             <button
@@ -1914,14 +2116,6 @@ export function SettingsModal({
               aria-label={`Accent ${color}`}
             />
           ))}
-          <label className="accent-custom">
-            <input
-              type="color"
-              value={settings.accent}
-              onChange={(event) => applyAccent(event.target.value)}
-            />
-            <span>Custom</span>
-          </label>
         </div>
         <div className="segmented">
           {(['default', 'solid', 'soft'] as const).map((mode) => (
@@ -1954,6 +2148,88 @@ export function SettingsModal({
               />
             ))}
           </div>
+        )}
+
+        <div className="app-bg-divider" />
+        <div className="app-bg-head">
+          <div className="app-bg-copy">
+            <span className="field-label">APP BACKGROUND</span>
+            <p>Paints the whole app — sidebars, chat and top bar. Shades auto-darken for readable text.</p>
+          </div>
+          <span className="premium-chip">
+            <Icon name="crown" size={11} /> DIHSEEK+
+          </span>
+        </div>
+        <div className="app-bg-row">
+          <button
+            type="button"
+            className={`app-bg-default ${
+              !settings.appBackground || !isPremium ? 'is-selected' : ''
+            }`}
+            aria-pressed={!settings.appBackground || !isPremium}
+            onClick={() => setSettings((prev) => ({ ...prev, appBackground: '' }))}
+          >
+            Theme default
+          </button>
+          {BACKGROUND_PRESETS.map((preset) => {
+            const selected = isPremium && settings.appBackground === preset.color
+            return (
+              <button
+                key={preset.color}
+                type="button"
+                className={`app-bg-swatch ${selected ? 'is-selected' : ''} ${
+                  isPremium ? '' : 'is-locked'
+                }`}
+                style={{ background: preset.color }}
+                onClick={() => applyAppBackground(preset.color)}
+                title={isPremium ? preset.label : 'Included with DihSeek+'}
+                aria-label={`${preset.label} app background`}
+                aria-pressed={selected}
+                aria-disabled={!isPremium}
+              >
+                {selected && <Icon name="check" size={11} strokeWidth={3} />}
+                {!isPremium && (
+                  <span className="app-bg-lock">
+                    <Icon name="lock" size={10} />
+                  </span>
+                )}
+              </button>
+            )
+          })}
+          {isPremium ? (
+            <label className="app-bg-picker" title="Pick any background color">
+              <span
+                className="app-bg-picker-swatch"
+                style={{ background: settings.appBackground || '#3b3f52' }}
+              />
+              <span className="app-bg-picker-label">Custom</span>
+              <input
+                type="color"
+                value={settings.appBackground || '#3b3f52'}
+                onChange={(event) => applyAppBackground(event.target.value)}
+              />
+            </label>
+          ) : (
+            <button
+              type="button"
+              className="app-bg-picker is-locked"
+              onClick={() => applyAppBackground('#3b3f52')}
+              title="Included with DihSeek+"
+            >
+              <span className="app-bg-picker-swatch" />
+              <span className="app-bg-picker-label">Custom</span>
+              <Icon name="lock" size={11} />
+            </button>
+          )}
+        </div>
+        {!isPremium && (
+          <p className="app-bg-lock-note">
+            <Icon name="lock" size={12} />
+            Custom app backgrounds are part of DihSeek+.
+            <button type="button" onClick={() => setTab('plus')}>
+              Unlock
+            </button>
+          </p>
         )}
       </div>
 
@@ -2753,8 +3029,8 @@ export function SettingsModal({
         </h2>
         <p>
           DihSeek+ unlocks animated avatar frames, animated display names, animated profile pictures,
-          a custom badge and up to {LOCAL_ACCOUNT_LIMIT_PLUS} local accounts — plus up to 1,000 gems
-          sent to another account every day.
+          a custom badge, custom app backgrounds and up to {LOCAL_ACCOUNT_LIMIT_PLUS} local accounts
+          — plus up to 1,000 gems sent to another account every day.
         </p>
         <div className="plus-price">
           {isPremium ? (
@@ -2822,6 +3098,11 @@ export function SettingsModal({
             icon: 'star' as IconName,
             title: 'Custom badge',
             hint: 'Design your own label, glyph and color',
+          },
+          {
+            icon: 'palette' as IconName,
+            title: 'Custom app background',
+            hint: 'Recolor every panel and surface, not just the accent',
           },
           {
             icon: 'users' as IconName,

@@ -1,7 +1,37 @@
 import type { Member, Profile, Server, ViewId } from '../types'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import { LogoMark } from './Logo'
-import { Avatar, HoverButton, IconButton, MemberName, NameText } from './ui'
+import { Avatar, HoverButton, MemberName, NameText } from './ui'
+
+function TopAction({
+  icon,
+  label,
+  onClick,
+  dot = false,
+  className = '',
+}: {
+  icon: IconName
+  label: string
+  onClick?: () => void
+  dot?: boolean
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      className={`top-action ${className}`.trim()}
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+    >
+      <span className="top-action-icon">
+        <Icon name={icon} size={18} />
+      </span>
+      <span className="top-action-label">{label}</span>
+      {dot && <span className="icon-btn-dot" />}
+    </button>
+  )
+}
 
 export function TitleBar() {
   return (
@@ -115,24 +145,20 @@ export function TopBar({
       </HoverButton>
 
       <div className="topbar-actions">
-        <IconButton icon="refresh" label="Refresh" onClick={() => onNotify('Everything is up to date')} />
-        <IconButton
+        <TopAction
+          icon="refresh"
+          label="Refresh"
+          className="top-action-refresh"
+          onClick={() => onNotify('Everything is up to date')}
+        />
+        <TopAction
           icon="crown"
-          label="Server boosts"
+          label="Boosts"
           onClick={() => onNotify(`${server.name} — 0 boosts, level 0`)}
         />
-        <IconButton icon="cart" label="Shop" onClick={onOpenShop} />
-        <button
-          type="button"
-          className="icon-btn icon-btn-gift"
-          onClick={onOpenRewards}
-          title="DihSeek Rewards"
-          aria-label="DihSeek Rewards"
-        >
-          <Icon name="gift" size={18} />
-          <span className="icon-btn-dot" />
-        </button>
-        <IconButton
+        <TopAction icon="cart" label="Shop" onClick={onOpenShop} />
+        <TopAction icon="gift" label="Rewards" onClick={onOpenRewards} dot />
+        <TopAction
           icon="bell"
           label="Notifications"
           onClick={() =>
@@ -142,6 +168,12 @@ export function TopBar({
                 : 'You are all caught up',
             )
           }
+        />
+        <TopAction
+          icon="settings"
+          label="Settings"
+          onClick={onOpenSettings}
+          className="top-action-settings"
         />
       </div>
 
@@ -170,7 +202,6 @@ export function TopBar({
         </span>
       </button>
 
-      <IconButton icon="settings" label="User settings" onClick={onOpenSettings} size={19} />
     </header>
   )
 }

@@ -129,6 +129,65 @@ function hexToRgbTriplet(hex: string): string {
   return `${parseInt(match[1], 16)}, ${parseInt(match[2], 16)}, ${parseInt(match[3], 16)}`
 }
 
+/**
+ * Build a dark surface palette from one custom color. The hue survives, while
+ * lightness is clamped to values that keep the app's light text readable.
+ */
+function customBackgroundPalette(hex: string): Record<string, string> | null {
+  const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim())
+  if (!match) return null
+  const red = parseInt(match[1], 16) / 255
+  const green = parseInt(match[2], 16) / 255
+  const blue = parseInt(match[3], 16) / 255
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const delta = max - min
+  const lightness = (max + min) / 2
+  let hue = 0
+  if (delta > 0) {
+    if (max === red) hue = ((green - blue) / delta) % 6
+    else if (max === green) hue = (blue - red) / delta + 2
+    else hue = (red - green) / delta + 4
+    hue *= 60
+    if (hue < 0) hue += 360
+  }
+  const saturation =
+    delta === 0 ? 0 : Math.min((delta / (1 - Math.abs(2 * lightness - 1))) * 72, 48)
+
+  const surface = (target: number) => {
+    const s = saturation / 100
+    const l = target / 100
+    const chroma = (1 - Math.abs(2 * l - 1)) * s
+    const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1))
+    const m = l - chroma / 2
+    const [r, g, b] =
+      hue < 60
+        ? [chroma, x, 0]
+        : hue < 120
+          ? [x, chroma, 0]
+          : hue < 180
+            ? [0, chroma, x]
+            : hue < 240
+              ? [0, x, chroma]
+              : hue < 300
+                ? [x, 0, chroma]
+                : [chroma, 0, x]
+    const toHex = (value: number) =>
+      Math.round((value + m) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+  }
+
+  return {
+    '--custom-bg-0': surface(13),
+    '--custom-bg-1': surface(17),
+    '--custom-bg-2': surface(21),
+    '--custom-bg-3': surface(26),
+    '--custom-bg-rgb': hexToRgbTriplet(hex),
+  }
+}
+
 function todayKey(): string {
   const date = new Date()
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
@@ -303,6 +362,37 @@ type VoiceRoom = {
 }
 
 let toastSeed = 0
+const SESSION_KEY = 'dihseek.session.v1'
+const RED_ACCENTS = ['#ff4d5e', '#dc2626', '#ea0202', '#ff4a4a', '#991b1b', '#f87171']
+
+function saveSession(username: string) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ username, savedAt: Date.now() }))
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function readStoredSession(): string {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    if (!raw) return ''
+    const trimmed = raw.trim()
+    if (!trimmed.startsWith('{')) return trimmed.slice(0, 32)
+    const parsed = JSON.parse(trimmed) as { username?: string }
+    return typeof parsed?.username === 'string' ? parsed.username : ''
+  } catch {
+    return ''
+  }
+}
 
 export default function App() {
   const [profile, setProfile] = usePersistentState<Profile>('dihseek.profile.v2', DEFAULT_PROFILE)
@@ -336,7 +426,7 @@ export default function App() {
     {},
   )
 
-  const [signedIn, setSignedIn] = useState(false)
+  const [signedIn, setSignedIn] = useState(() => readStoredSession() === profile.username)
   const [addingAccount, setAddingAccount] = useState(false)
   const [view, setView] = useState<ViewId>('community')
   const [activeServerId, setActiveServerId] = useState(BUILTIN_SERVER_ID)
@@ -418,6 +508,28 @@ export default function App() {
       }
     }
   }, [])
+
+  /*
+   * Move the old black/red default to the neutral Discord default once.
+   * Anyone who later picks Obsidian keeps it, because the marker stays set.
+   */
+  useEffect(() => {
+    const marker = 'dihseek.ui.default-theme.v3'
+    try {
+      if (localStorage.getItem(marker)) return
+      localStorage.setItem(marker, '1')
+    } catch {
+      return
+    }
+    setSettings((prev) => {
+      const theme = prev.theme === 'dark' ? 'discord' : prev.theme
+      const accent = RED_ACCENTS.includes(prev.accent.toLowerCase())
+        ? '#4e5058'
+        : prev.accent
+      if (theme === prev.theme && accent === prev.accent) return prev
+      return { ...prev, theme, accent }
+    })
+  }, [setSettings])
 
   /*
    * Installed builds use the Electron updater, which can download and install
@@ -965,6 +1077,21 @@ export default function App() {
   const isFounder = servers[BUILTIN_SERVER_ID]?.ownerUsername === profile.username
   const isDeveloper = developerAccount(profile, servers)
   const isPremium = premiumAccount(profile, servers)
+
+  /* Crimson is a DihSeek+ theme. Free accounts fall back to the Discord default. */
+  useEffect(() => {
+    if (isPremium) return
+    setSettings((prev) => {
+      if (prev.theme !== 'crimson') return prev
+      return {
+        ...prev,
+        theme: 'discord',
+        accent: RED_ACCENTS.includes(prev.accent.toLowerCase())
+          ? '#4e5058'
+          : prev.accent,
+      }
+    })
+  }, [isPremium, setSettings])
 
   const selfGems = gemBalance(gems, profile.username)
   const selfGemsSentToday = gemsSentToday(gems, profile.username)
@@ -1636,11 +1763,17 @@ export default function App() {
     }
   }, [accessibleServers, activeServerId, signedIn])
 
+  /* Full-app background tint is a DihSeek+ feature. */
+  const customBackground = isPremium ? settings.appBackground.trim() : ''
+  const customBackgroundStyle = customBackground
+    ? customBackgroundPalette(customBackground) ?? {}
+    : {}
   const style = {
     '--accent': settings.accent,
     '--accent-rgb': hexToRgbTriplet(settings.accent),
     '--chat-font-size': `${settings.fontSize}px`,
     '--glow-rgb': hexToRgbTriplet(glowColorHex(settings.glowColor, settings.accent)),
+    ...customBackgroundStyle,
   } as CSSProperties
 
   const signIn = (
@@ -1648,12 +1781,31 @@ export default function App() {
     guest: boolean,
     password = '',
     code = '',
+    create = false,
   ): SignInResult => {
     const displayName = guest ? 'Guest' : name
     const username = guest
       ? 'guest'
       : name.toLowerCase().replace(/\s+/g, '').slice(0, 14)
     const stored = accounts[username]
+
+    if (!guest && create && stored) {
+      return {
+        ok: false,
+        error: 'That username is already taken on this device. Sign in instead.',
+      }
+    }
+
+    if (!guest && !create && !stored) {
+      return {
+        ok: false,
+        error: 'No account found with that username. Use Create Account to make one.',
+      }
+    }
+
+    if (!guest && create && password && password.length < 6) {
+      return { ok: false, error: 'Use at least 6 characters for the password.' }
+    }
 
     if (!guest && stored?.banned) {
       return {
@@ -1703,6 +1855,7 @@ export default function App() {
               day: 'numeric',
               year: 'numeric',
             }),
+            passwordHash: password ? hashPassword(password) : '',
           },
           displayName,
           username,
@@ -1717,12 +1870,14 @@ export default function App() {
       [username]: nextProfile,
     }))
     usernameRef.current = username
+    saveSession(username)
     setSignedIn(true)
     setAddingAccount(false)
     return { ok: true }
   }
 
   const logout = () => {
+    clearSession()
     stopVoiceRoom(false)
     setAccounts((prev) =>
       prev[profile.username] === profile ? prev : { ...prev, [profile.username]: profile },
@@ -1757,6 +1912,7 @@ export default function App() {
     setPopoutId(null)
     setPopoutAccount(null)
     setDmTarget(null)
+    clearSession()
     setSignedIn(false)
     setAddingAccount(true)
   }
@@ -1774,6 +1930,7 @@ export default function App() {
     ensureGemWallet(username)
     setProfile(nextProfile)
     usernameRef.current = username
+    saveSession(username)
     setSignedIn(true)
     setSettingsOpen(false)
     setServersOpen(false)
@@ -2040,7 +2197,7 @@ export default function App() {
         }
       : undefined
 
-  const sendMessage = (text: string) => {
+  const sendMessage = (text: string, replyTo?: { author: string; snippet: string }) => {
     if (profile.restriction === 'restricted' || profile.restriction === 'ban') {
       notify('Sending messages is disabled for this account.')
       return
@@ -2054,6 +2211,7 @@ export default function App() {
       authorId: memberIdFor(profile.username),
       time: `Today ${time}`,
       content: text,
+      ...(replyTo ? { replyTo } : {}),
     }
     setMessagesByChannel((prev) => ({
       ...prev,
@@ -2483,6 +2641,7 @@ export default function App() {
         addingAccount={addingAccount}
         onCancel={addingAccount ? () => setAddingAccount(false) : undefined}
         reduceMotion={settings.reduceMotion}
+        hasAccounts={Object.keys(accounts).some((key) => key !== 'guest')}
       />
     )
   }
@@ -2490,8 +2649,10 @@ export default function App() {
   return (
     <div
       className={`app theme-${settings.theme} accent-${settings.accentMode} ${
-        settings.reduceMotion ? 'reduce-motion' : ''
-      } ${energyActive ? 'energy-saving' : ''} ${
+        customBackground ? 'has-custom-bg' : ''
+      } ${settings.reduceMotion ? 'reduce-motion' : ''} ${
+        energyActive ? 'energy-saving' : ''
+      } ${
         settings.privacy.streamerMode ? 'streamer-mode' : ''
       } ${settings.wallpaper.preset !== 'none' ? 'has-wallpaper' : ''} ${
         settings.chat.compactMode ? 'chat-compact' : ''
@@ -2503,12 +2664,12 @@ export default function App() {
       <Wallpaper settings={settings.wallpaper} reduceMotion={settings.reduceMotion || energyActive} />
       <Snowfall
         className="ambient-snow"
-        count={28}
+        count={20}
         seed={719}
         minSize={1.3}
-        maxSize={4}
-        minOpacity={0.18}
-        maxOpacity={0.55}
+        maxSize={3.6}
+        minOpacity={0.14}
+        maxOpacity={0.45}
         bank
       />
 
@@ -2888,12 +3049,19 @@ export default function App() {
         ))}
       </div>
 
-      {settings.devMode && (
-        <div className="dev-overlay">
-          DEV · v{APP_VERSION} · {members.length} member · {settings.language.toUpperCase()} ·{' '}
-          {profile.username}
-        </div>
-      )}
+      <div
+        className="dev-overlay"
+        title={`DihSeek development build · v${APP_VERSION}`}
+      >
+        <span className="dev-overlay-dot" aria-hidden="true" />
+        <span>DEV</span>
+        {settings.devMode && (
+          <span className="dev-overlay-detail">
+            v{APP_VERSION} · {members.length} member · {settings.language.toUpperCase()} ·{' '}
+            {profile.username}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

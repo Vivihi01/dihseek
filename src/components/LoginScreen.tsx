@@ -3,10 +3,12 @@ import type { SignInResult } from '../types'
 import { Icon } from './Icon'
 import { LogoMark } from './Logo'
 import { TitleBar } from './TopBar'
-import { GradientButton } from './ui'
 
 const MIN_NAME = 2
 const MAX_NAME = 14
+const MIN_PASSWORD = 6
+
+type AuthMode = 'signin' | 'create'
 
 function EyeIcon({ off = false }: { off?: boolean }) {
   return (
@@ -33,17 +35,27 @@ export function LoginScreen({
   addingAccount = false,
   onCancel,
   reduceMotion = false,
+  hasAccounts = true,
 }: {
-  onSignIn: (name: string, guest: boolean, password?: string, code?: string) => SignInResult
+  onSignIn: (
+    name: string,
+    guest: boolean,
+    password?: string,
+    code?: string,
+    create?: boolean,
+  ) => SignInResult
   addingAccount?: boolean
   onCancel?: () => void
   reduceMotion?: boolean
+  hasAccounts?: boolean
 }) {
+  const [mode, setMode] = useState<AuthMode>(
+    addingAccount || !hasAccounts ? 'create' : 'signin',
+  )
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
-  const [showSecurity, setShowSecurity] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [needCode, setNeedCode] = useState(false)
 
@@ -52,14 +64,28 @@ export function LoginScreen({
   const tooShort = length > 0 && length < MIN_NAME
   const valid = length >= MIN_NAME && length <= MAX_NAME
 
+  const switchMode = (next: AuthMode) => {
+    if (next === mode) return
+    setMode(next)
+    setError('')
+    setNeedCode(false)
+    setCode('')
+  }
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!valid) return
+    if (!valid) {
+      setError(`Usernames are ${MIN_NAME}–${MAX_NAME} characters.`)
+      return
+    }
+    if (mode === 'create' && password && password.length < MIN_PASSWORD) {
+      setError(`Use at least ${MIN_PASSWORD} characters for the password.`)
+      return
+    }
     setError('')
-    const result = onSignIn(trimmed, false, password, code)
+    const result = onSignIn(trimmed, false, password, code, mode === 'create')
     if (!result.ok) {
-      setError(result.error ?? 'Could not sign in.')
-      if (result.needPassword || result.needCode) setShowSecurity(true)
+      setError(result.error ?? (mode === 'create' ? 'Could not create the account.' : 'Could not sign in.'))
       if (result.needCode) setNeedCode(true)
     }
   }
@@ -87,7 +113,30 @@ export function LoginScreen({
               <span className="login-brand-name">DihSeek</span>
             </div>
 
-            <h1>{addingAccount ? 'Add an account' : 'Welcome back'}</h1>
+            <h1>
+              {addingAccount ? 'Add an account' : mode === 'signin' ? 'Welcome back' : 'Create account'}
+            </h1>
+
+            <div className="login-tabs" role="tablist" aria-label="Account access">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'signin'}
+                className={`login-tab ${mode === 'signin' ? 'is-active' : ''}`}
+                onClick={() => switchMode('signin')}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'create'}
+                className={`login-tab ${mode === 'create' ? 'is-active' : ''}`}
+                onClick={() => switchMode('create')}
+              >
+                Create Account
+              </button>
+            </div>
 
             <form className="login-form" onSubmit={submit} noValidate>
               <div className="login-label-row">
@@ -120,78 +169,68 @@ export function LoginScreen({
                 />
               </div>
 
-              <p
-                id="login-hint"
-                className={`login-hint ${tooShort ? 'is-error' : ''}`}
-              >
+              <p id="login-hint" className={`login-hint ${tooShort ? 'is-error' : ''}`}>
                 {tooShort
                   ? `Username must be at least ${MIN_NAME} characters.`
-                  : `${MIN_NAME}–${MAX_NAME} characters. New usernames create local accounts.`}
+                  : `${MIN_NAME}–${MAX_NAME} characters.`}
               </p>
 
-              <button
-                type="button"
-                className={`login-security-toggle ${showSecurity ? 'is-open' : ''}`}
-                onClick={() => setShowSecurity((open) => !open)}
-                aria-expanded={showSecurity}
-              >
-                <Icon name="lock" size={13} />
-                <span>
-                  {showSecurity ? 'Hide protected account fields' : 'Signing in to a protected account?'}
-                </span>
-              </button>
+              <label className="login-label" htmlFor="login-password">
+                PASSWORD (OPTIONAL)
+              </label>
 
-              {showSecurity && (
-                <div className="login-security">
-                  <label className="login-label" htmlFor="login-password">
-                    PASSWORD
+              <div className="login-field">
+                <span className="login-at" aria-hidden="true">
+                  <Icon name="lock" size={14} />
+                </span>
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value)
+                    setError('')
+                  }}
+                  placeholder="Optional password"
+                  autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
+                />
+                <button
+                  type="button"
+                  className="login-reveal"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  <EyeIcon off={showPassword} />
+                </button>
+              </div>
+
+              <p className="login-hint">
+                Protected accounts ask for the password and 2FA code before they open.
+              </p>
+
+              {needCode && (
+                <>
+                  <label className="login-label" htmlFor="login-code">
+                    2FA CODE
                   </label>
                   <div className="login-field">
                     <span className="login-at" aria-hidden="true">
-                      <Icon name="lock" size={14} />
+                      #
                     </span>
                     <input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      placeholder="Account password"
-                      autoComplete="current-password"
+                      id="login-code"
+                      value={code}
+                      onChange={(event) =>
+                        setCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+                      }
+                      placeholder="6-digit security code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
                     />
-                    <button
-                      type="button"
-                      className="login-reveal"
-                      onClick={() => setShowPassword((visible) => !visible)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      title={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      <EyeIcon off={showPassword} />
-                    </button>
                   </div>
-
-                  {(needCode || code) && (
-                    <>
-                      <label className="login-label" htmlFor="login-code">
-                        2FA CODE
-                      </label>
-                      <div className="login-field">
-                        <span className="login-at" aria-hidden="true">
-                          #
-                        </span>
-                        <input
-                          id="login-code"
-                          value={code}
-                          onChange={(event) =>
-                            setCode(event.target.value.replace(/\D/g, '').slice(0, 6))
-                          }
-                          placeholder="6-digit security code"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
+                  <p className="login-hint">The 6-digit code from My account.</p>
+                </>
               )}
 
               {error && (
@@ -200,18 +239,13 @@ export function LoginScreen({
                 </p>
               )}
 
-              <GradientButton
-                type="submit"
-                size="block"
-                disabled={!valid}
-                className="login-cta"
-              >
-                Continue
-              </GradientButton>
+              <button type="submit" className="login-submit" disabled={!valid}>
+                {mode === 'signin' ? 'Sign In' : 'Create Account'}
+              </button>
             </form>
 
             <div className="login-divider">
-              <span>or</span>
+              <span>OR</span>
             </div>
 
             <button

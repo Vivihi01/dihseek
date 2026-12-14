@@ -1,17 +1,17 @@
 {
   "latest": {
-    "version": "0.65.5",
-    "date": "December 11, 2026",
-    "title": "Reaction picker, server emojis and real notifications",
+    "version": "0.66.0",
+    "date": "December 14, 2026",
+    "title": "DihSeek 0.66.0 pre-release: Discord-gray rebuild, new frames and login",
     "notes": [
-      "Reactions now open a full emoji picker with quick picks, search and the server's own custom emojis — not just fire.",
-      "Server managers can upload up to 20 custom reaction emojis (512 KB each) under Server settings → Custom emojis.",
-      "The red Community badge now counts only real activity: mentions of you or your role, replies to your messages, and reactions to your messages.",
-      "A custom badge named DihSeek+ now wears the official purple badge artwork instead of a generic star.",
-      "The Mod and Bot profile badges use their new illustrated artwork.",
-      "Gradient slide names loop continuously in one direction instead of bouncing back and forth.",
-      "Includes desktop screen sharing, automatic microphone mute when deafened, red primary controls, brighter text and rounder corners."
+      "Discord-gray is now the default theme, with Crimson (DihSeek+), Obsidian, Graphite and Glass available in Appearance.",
+      "DihSeek+ members can paint the whole app with a custom background color.",
+      "All 60 avatar frames were rebuilt at 512x512 and fitted to their canvas.",
+      "The sign-in screen has separate Sign In and Create Account tabs, with optional password protection on new accounts.",
+      "Right-click message actions and the reply flow are back.",
+      "Removed the old bottom account panel, lowered the snow and slowed the top-bar hovers.",
+      "The app now uses the bundled Arial Bold font throughout."
     ],
-    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/latest"
+    "downloadUrl": "https://github.com/Vivihi01/dihseek/releases/tag/v0.66.0"
   }
 }

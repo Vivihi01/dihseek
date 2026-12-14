@@ -23,6 +23,7 @@ import {
   type EmojiSuggestion,
 } from '../emoji'
 import { Icon, type IconName } from './Icon'
+import { MessageContextMenu } from './MessageContextMenu'
 import { ReactionFace, ReactionPicker, type ReactionPick } from './ReactionPicker'
 import { Avatar, IconButton, MemberName } from './ui'
 import fireGif from '../assets/gifs/fire.gif'
@@ -398,6 +399,9 @@ function MessageRow({
   onToggleReaction,
   onTogglePin,
   onDeleteMessage,
+  onReply,
+  onNotify,
+  canSend,
   canDeleteAny,
   canReact,
   canPin,
@@ -415,6 +419,9 @@ function MessageRow({
   onToggleReaction: (messageId: string, pick: ReactionPick) => void
   onTogglePin: (messageId: string) => void
   onDeleteMessage: (messageId: string) => void
+  onReply: (message: ChatMessage, author: Member) => void
+  onNotify: (text: string) => void
+  canSend: boolean
   canDeleteAny: boolean
   canReact: boolean
   canPin: boolean
@@ -452,6 +459,7 @@ function MessageRow({
     top: number
     bottom: number
   } | null>(null)
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
 
   const openReactionPicker = (button: HTMLButtonElement) => {
     const rect = button.getBoundingClientRect()
@@ -463,11 +471,43 @@ function MessageRow({
     })
   }
 
+  const openReactionPickerAt = (x: number, y: number) => {
+    setReactionAnchor({ left: x, right: x, top: y, bottom: y })
+  }
+
+  const copyText = () => {
+    const text = message.content
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(text).then(
+        () => onNotify('Message copied'),
+        () => onNotify('Could not copy the message'),
+      )
+      return
+    }
+    onNotify(text)
+  }
+
+  const copyId = () => {
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(message.id).then(
+        () => onNotify('Message ID copied'),
+        () => onNotify(message.id),
+      )
+      return
+    }
+    onNotify(message.id)
+  }
+
   return (
     <div
       className={`message ${mentioned ? 'is-mentioned' : ''} ${
         isDeleted ? 'is-deleted' : ''
       } ${showDeletedOriginal ? 'is-deleted-visible' : ''}`}
+      onContextMenu={(event) => {
+        if (isDeleted || reactionAnchor) return
+        event.preventDefault()
+        setContextMenu({ x: event.clientX, y: event.clientY })
+      }}
     >
       <button
         type="button"
@@ -648,6 +688,27 @@ function MessageRow({
             onToggleReaction(message.id, pick)
           }}
           onClose={() => setReactionAnchor(null)}
+        />
+      )}
+
+      {contextMenu && (
+        <MessageContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          author={author}
+          pinned={Boolean(message.pinned)}
+          canReply={canSend}
+          canReact={canReact}
+          canPin={canPin}
+          canDelete={canDelete}
+          onReply={() => onReply(message, author)}
+          onReact={() => openReactionPickerAt(contextMenu.x, contextMenu.y)}
+          onPin={() => onTogglePin(message.id)}
+          onCopyText={copyText}
+          onCopyId={copyId}
+          onOpenProfile={() => onOpenMember(author.id)}
+          onDelete={() => onDeleteMessage(message.id)}
+          onClose={() => setContextMenu(null)}
         />
       )}
     </div>
@@ -1009,7 +1070,7 @@ export function ChatView({
   messages: ChatMessage[]
   membersById: Record<string, Member>
   onOpenMember: (id: string) => void
-  onSend: (text: string) => void
+  onSend: (text: string, replyTo?: { author: string; snippet: string }) => void
   onToggleReaction: (messageId: string, pick: ReactionPick) => void
   onTogglePin: (messageId: string) => void
   onDeleteMessage: (messageId: string) => void
@@ -1054,6 +1115,7 @@ export function ChatView({
   canShareScreen?: boolean
 }) {
   const [draft, setDraft] = useState('')
+  const [replyTarget, setReplyTarget] = useState<{ author: string; snippet: string } | null>(null)
   const [trigger, setTrigger] = useState<TriggerMatch | null>(null)
   const [triggerIndex, setTriggerIndex] = useState(0)
   const [triggerClosing, setTriggerClosing] = useState(false)
@@ -1169,6 +1231,7 @@ export function ChatView({
     soundPanel.reset()
     pinsPanel.reset()
     closeTriggerMenu(true)
+    setReplyTarget(null)
     micRequestRef.current += 1
     setMicRequesting(false)
     if (!recording) return
@@ -1212,6 +1275,14 @@ export function ChatView({
     closeTriggerMenu,
   ])
 
+  const startReply = useCallback((message: ChatMessage, author: Member) => {
+    setReplyTarget({
+      author: author.username,
+      snippet: messagePreview(message).slice(0, 96),
+    })
+    window.requestAnimationFrame(() => inputRef.current?.focus())
+  }, [])
+
   const rendered = useMemo(() => {
     return messages.map((message) => {
       const author =
@@ -1241,6 +1312,9 @@ export function ChatView({
           onToggleReaction={onToggleReaction}
           onTogglePin={onTogglePin}
           onDeleteMessage={onDeleteMessage}
+          onReply={startReply}
+          onNotify={onNotify}
+          canSend={canSend}
           canDeleteAny={canDeleteAny}
           canReact={canReact}
           canPin={canPin}
@@ -1256,6 +1330,9 @@ export function ChatView({
     onToggleReaction,
     onTogglePin,
     onDeleteMessage,
+    startReply,
+    onNotify,
+    canSend,
     canDeleteAny,
     canReact,
     canPin,
@@ -1506,8 +1583,9 @@ export function ChatView({
       onNotify('You do not have permission to send messages in this channel.')
       return
     }
-    onSend(text)
+    onSend(text, replyTarget ?? undefined)
     setDraft('')
+    setReplyTarget(null)
     closeTriggerMenu()
     inputRef.current?.focus()
   }
@@ -2155,6 +2233,29 @@ export function ChatView({
               <span>Add clips in Server settings → Soundboard.</span>
             </div>
           )}
+        </div>
+      )}
+
+      {replyTarget && !recording && (
+        <div className="composer-reply-bar" role="status">
+          <span className="composer-reply-icon" aria-hidden="true">
+            <Icon name="reply" size={14} />
+          </span>
+          <span className="composer-reply-copy">
+            <span>
+              Replying to <strong>@{replyTarget.author}</strong>
+            </span>
+            <span className="composer-reply-snippet">{replyTarget.snippet}</span>
+          </span>
+          <button
+            type="button"
+            className="composer-reply-close"
+            onClick={() => setReplyTarget(null)}
+            title="Cancel reply"
+            aria-label="Cancel reply"
+          >
+            <Icon name="close" size={14} />
+          </button>
         </div>
       )}
 

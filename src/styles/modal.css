@@ -1319,22 +1319,206 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
 }
 
-.accent-custom {
+/* DihSeek+ app background controls */
+
+.app-bg-divider {
+  height: 1px;
+  margin: 18px 0 14px;
+  background: var(--line, rgba(255, 255, 255, 0.08));
+}
+
+.app-bg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app-bg-copy {
+  min-width: 0;
+}
+
+.app-bg-copy p {
+  margin: 4px 0 0;
+  color: var(--muted-2, #8c8e94);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.app-bg-head .premium-chip {
+  flex: 0 0 auto;
+}
+
+.app-bg-row {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: #c2c2c2;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.app-bg-default {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  background: transparent;
+  color: var(--muted, #b5bac1);
+  font-family: inherit;
   font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.app-bg-default:hover {
+  color: var(--text);
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.2));
+}
+
+.app-bg-default:focus-visible,
+.app-bg-swatch:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.8);
+  outline-offset: 2px;
+}
+
+.app-bg-default.is-selected {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.app-bg-swatch {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.app-bg-swatch:hover {
+  transform: scale(1.08);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.app-bg-swatch.is-selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+
+.app-bg-swatch.is-locked {
+  filter: saturate(0.6) brightness(0.78);
+}
+
+.app-bg-swatch svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.app-bg-lock {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 5, 7, 0.46);
+  color: #f5c451;
+}
+
+.app-bg-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.1));
+  background: transparent;
+  color: var(--muted, #b5bac1);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.app-bg-picker:hover {
+  color: var(--text);
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.2));
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.app-bg-picker:focus-within {
+  outline: 2px solid rgba(var(--accent-rgb), 0.8);
+  outline-offset: 2px;
+}
+
+.app-bg-picker-swatch {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #3b3f52;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.app-bg-picker input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-.accent-custom input[type='color'] {
-  width: 28px;
-  height: 28px;
+.app-bg-picker.is-locked {
+  color: var(--muted-2, #8c8e94);
+}
+
+.app-bg-lock-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: var(--muted-2, #8c8e94);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.app-bg-lock-note svg {
+  color: #f5c451;
+}
+
+.app-bg-lock-note button {
   padding: 0;
   border: 0;
-  border-radius: 50%;
   background: none;
+  color: var(--accent, #5ecfff);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.app-bg-lock-note button:hover {
+  text-decoration: underline;
 }
 
 /* ---------------------------------------------------------- account / plus */

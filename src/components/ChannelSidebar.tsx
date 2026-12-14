@@ -4,7 +4,7 @@ import { useMediaSrc } from '../mediaStore'
 import { channelPermission, highestRole } from '../servers'
 import type { Channel, Profile, Server, ServerRole, VoiceParticipant } from '../types'
 import { Icon } from './Icon'
-import { Avatar, BannerVideo, NameText } from './ui'
+import { Avatar, BannerVideo } from './ui'
 
 const BANNER_FLAKES = Array.from({ length: 10 }, (_, index) => ({
   left: (index * 37 + 9) % 100,
@@ -384,106 +384,6 @@ export function ChannelSidebar({
         </div>
       )}
 
-      <div className="channel-user">
-        <span className="channel-user-avatar">
-          <Avatar
-            name={profile.displayName}
-            src={profile.avatar || undefined}
-            size={32}
-            status={profile.status}
-            showStatus
-            isSelf
-            frame={profile.avatarFrame}
-          />
-        </span>
-        <span className="channel-user-meta">
-          {selfRole?.style ? (
-            <NameText
-              name={profile.displayName}
-              style={selfRole.style}
-              animate={Boolean(selfRole.style.animate)}
-            />
-          ) : (
-            <span style={{ color: selfRole?.color ?? '#ffffff' }}>
-              {profile.displayName}
-            </span>
-          )}
-          <span className="channel-user-tag">@{profile.username}</span>
-          {selfRole && (
-            <span
-              className="channel-user-role"
-              title={`${server.name} · ${selfRole.name}`}
-            >
-              <span
-                className="channel-user-role-dot"
-                style={{ background: selfRole.style?.from ?? selfRole.color }}
-              />
-              {selfRole.style ? (
-                <NameText
-                  name={selfRole.name}
-                  style={selfRole.style}
-                  animate={selfRole.style.animate}
-                />
-              ) : (
-                <span style={{ color: selfRole.color }}>{selfRole.name}</span>
-              )}
-            </span>
-          )}
-        </span>
-        <span className="channel-user-icons">
-          <button
-            type="button"
-            className={`channel-user-icon-btn ${
-              voiceChannel && muted ? 'is-off' : ''
-            } ${voiceChannel ? '' : 'is-idle'}`}
-            onClick={onToggleMute}
-            title={
-              voiceChannel
-                ? muted
-                  ? 'Unmute microphone'
-                  : 'Mute microphone'
-                : 'Voice chat is only available in voice channels'
-            }
-            aria-label={
-              voiceChannel
-                ? muted
-                  ? 'Unmute microphone'
-                  : 'Mute microphone'
-                : 'Voice chat is only available in voice channels'
-            }
-            aria-pressed={voiceChannel ? muted : undefined}
-          >
-            <Icon name={voiceChannel && muted ? 'micOff' : 'mic'} size={15} />
-          </button>
-          <button
-            type="button"
-            className={`channel-user-icon-btn ${
-              voiceChannel && deafened ? 'is-off' : ''
-            } ${voiceChannel ? '' : 'is-idle'}`}
-            onClick={onToggleDeafen}
-            title={
-              voiceChannel
-                ? deafened
-                  ? 'Unmute headphones'
-                  : 'Mute headphones'
-                : 'Voice chat is only available in voice channels'
-            }
-            aria-label={
-              voiceChannel
-                ? deafened
-                  ? 'Unmute headphones'
-                  : 'Mute headphones'
-                : 'Voice chat is only available in voice channels'
-            }
-            aria-pressed={voiceChannel ? deafened : undefined}
-          >
-            <Icon
-              name={voiceChannel && deafened ? 'headphonesOff' : 'headphones'}
-              size={15}
-            />
-          </button>
-        </span>
-      </div>
     </aside>
   )
 }
